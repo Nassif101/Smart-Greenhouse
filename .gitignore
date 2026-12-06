@@ -1,0 +1,11 @@
+# Build artifacts
+firmware/build/
+*.elf
+*.bin
+*.hex
+*.map
+
+# macOS / editors
+.DS_Store
+.cache/
+compile_commands.json

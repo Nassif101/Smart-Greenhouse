@@ -1,0 +1,11 @@
+{
+  "cmake.sourceDirectory": "${workspaceFolder}/firmware",
+  "cmake.configureOnOpen": true,
+  "clangd.arguments": [
+    "--compile-commands-dir=${workspaceFolder}/firmware/build/debug",
+    "--query-driver=/opt/homebrew/bin/arm-none-eabi-gcc"
+  ],
+  "cortex-debug.armToolchainPath": "/opt/homebrew/bin",
+  "cortex-debug.gdbPath": "/opt/homebrew/bin/arm-none-eabi-gdb",
+  "cortex-debug.openocdPath": "/opt/homebrew/bin/openocd"
+}

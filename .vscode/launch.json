@@ -1,0 +1,71 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug: Greenhouse Main Controller (FreeRTOS)",
+      "cwd": "${workspaceFolder}/firmware",
+      "executable": "${workspaceFolder}/firmware/build/debug/stm32h7_main_controller/greenhouse_main_controller.elf",
+      "request": "launch",
+      "type": "cortex-debug",
+      "servertype": "openocd",
+      "device": "STM32H743ZI",
+      "configFiles": [
+        "${workspaceFolder}/firmware/tools/openocd_nucleo_h743zi2.cfg"
+      ],
+      "svdFile": "${workspaceFolder}/firmware/tools/svd/STM32H743.svd",
+      "rtos": "FreeRTOS",
+      "runToEntryPoint": "main",
+      "preLaunchTask": "Firmware: Build All (Debug)"
+    },
+    {
+      "name": "Debug: Pick Lesson Target",
+      "cwd": "${workspaceFolder}/firmware",
+      "executable": "${workspaceFolder}/firmware/build/debug/lessons/${input:lessonTarget}.elf",
+      "request": "launch",
+      "type": "cortex-debug",
+      "servertype": "openocd",
+      "device": "STM32H743ZI",
+      "configFiles": [
+        "${workspaceFolder}/firmware/tools/openocd_nucleo_h743zi2.cfg"
+      ],
+      "svdFile": "${workspaceFolder}/firmware/tools/svd/STM32H743.svd",
+      "runToEntryPoint": "main",
+      "preLaunchTask": "Firmware: Build All (Debug)"
+    },
+    {
+      "name": "Debug: Lesson 01 Bare-Metal (Stop at Reset_Handler)",
+      "cwd": "${workspaceFolder}/firmware",
+      "executable": "${workspaceFolder}/firmware/build/debug/lessons/lesson_01_blinky_baremetal.elf",
+      "request": "launch",
+      "type": "cortex-debug",
+      "servertype": "openocd",
+      "device": "STM32H743ZI",
+      "configFiles": [
+        "${workspaceFolder}/firmware/tools/openocd_nucleo_h743zi2.cfg"
+      ],
+      "svdFile": "${workspaceFolder}/firmware/tools/svd/STM32H743.svd",
+      "runToEntryPoint": "Reset_Handler",
+      "preLaunchTask": "Firmware: Build All (Debug)"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "lessonTarget",
+      "type": "pickString",
+      "description": "Select which lesson ELF to flash and debug",
+      "options": [
+        "lesson_01_blinky_baremetal",
+        "lesson_02_systick_button_exti",
+        "lesson_03_clocks_pll_400mhz",
+        "lesson_04_uart_printf",
+        "lesson_05_pwm_timer",
+        "lesson_06_reg",
+        "lesson_06_ll",
+        "lesson_06_hal",
+        "lesson_07_freertos_blinky",
+        "lesson_08_freertos_queues_sync"
+      ],
+      "default": "lesson_01_blinky_baremetal"
+    }
+  ]
+}

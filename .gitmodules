@@ -1,0 +1,12 @@
+[submodule "firmware/third_party/cmsis_core"]
+	path = firmware/third_party/cmsis_core
+	url = https://github.com/STMicroelectronics/cmsis-core.git
+[submodule "firmware/third_party/cmsis_device_h7"]
+	path = firmware/third_party/cmsis_device_h7
+	url = https://github.com/STMicroelectronics/cmsis-device-h7.git
+[submodule "firmware/third_party/freertos_kernel"]
+	path = firmware/third_party/freertos_kernel
+	url = https://github.com/FreeRTOS/FreeRTOS-Kernel.git
+[submodule "firmware/third_party/stm32h7xx_hal_driver"]
+	path = firmware/third_party/stm32h7xx_hal_driver
+	url = https://github.com/STMicroelectronics/stm32h7xx-hal-driver.git
