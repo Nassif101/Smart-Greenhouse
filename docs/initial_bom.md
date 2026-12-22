@@ -49,8 +49,9 @@ This is a planning BOM, not a manufacturing-ready BOM. It captures the current p
 | Driver board | MAX4427CSA+T gate driver | 2 | Selected candidate | One planned for the pump and one for the 2-wire fan PWM stage |
 | Driver board | AOD4184A MOSFET | 2 | Selected candidate | One planned for the pump and one for the 2-wire fan PWM stage |
 | Driver board | Gate driver input pull-down resistor, about 10 kΩ | 2 | Required | Pump and fan. Keeps the load off while the STM32 starts or is being programmed. One on the MOSFET gate alone is not enough, because the gate driver is stronger |
+| Driver board | MOSFET gate pull-down resistor, 10 to 100 kΩ | 2 | Required | In addition. Keeps the MOSFET off while the gate driver itself has no supply yet |
 | Driver board | LED driver dimming input resistor, about 10 kΩ | 2 | Required | Same purpose. Up or down, whichever means "off" for the final LED circuit |
-| Driver board | Pump current-sense element and amplifier | 1 | TBD | Output 0 to 3.3 V on PC0. The input needs a pull-up, so that a broken wire reads as too much current |
+| Driver board | Pump current-sense element and amplifier | 1 | TBD | Output 0 to 3.3 V on PC0. The limit is 3 A, so 3.3 V must mean clearly more than that. The input needs a pull-up, so that a broken wire reads as too much current |
 | Driver board | Flyback protection for pump path | 1 | TBD | Required for inductive load handling |
 | Driver board | Fan connector and PWM power stage | 1 | TBD | 2-wire fan drive stage and wiring interface |
 | Driver board | LED thermal sensor | 1-2 | TBD | Depends on thermal monitoring approach |

@@ -146,7 +146,7 @@ The STM32H7 firmware reports one of these states:
 | AUTO_CONTROL | Automatic watering, lighting, and cooling |
 | MANUAL_CONTROL | Dashboard commands allowed |
 | FAULT | A fault stops the part it affects, the rest continues |
-| SAFE_SHUTDOWN | All outputs off until the faults are cleared |
+| SAFE_SHUTDOWN | All outputs off until the faults are cleared, or until a full power cut |
 
 There is no separate self-test. A sensor that does not answer shows up as a fault.
 

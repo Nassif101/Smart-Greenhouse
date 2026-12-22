@@ -21,15 +21,17 @@ A pin on another port or timer also needs its clock and AF number changed in the
 
 ## What the software needs from the schematic
 
+This is not the full list of parts. Follow the reference design in AN4938 for the rest.
+
 - **About 10 kΩ on each driver input**, pulling to "off". Until the program runs, nothing else holds the loads off.
-- **100 kΩ from PA3 to ground**, and about 4.7 kΩ from PB8 and PB9 to 3.3 V, if the sensor modules do not have them.
+- **100 kΩ from PA3 to ground**, and about 4.7 kΩ from PB8 and PB9 to 3.3 V, if the sensor modules do not have them. With a pump current sensor, also about 100 kΩ from PC0 to 3.3 V.
 - **VREF+ to VDDA.** Without it the ADC measures nonsense.
 - **VBAT to 3.3 V with 100 nF, and no battery.** The program knows a supply dip by its backup registers, which normally forget everything in a power cut. With a battery, every power cut would count as an unexpected reset.
 - **Both VCAP pins connected together, each with 2.2 µF.** PDR_ON to 3.3 V. BOOT0 to ground through 10 kΩ. 100 nF at each VDD pin, plus 4.7 µF.
 
 ## The ESP32 board
 
-Olimex publishes the schematic of the ESP32-GATEWAY. If you copy its Ethernet part, `network.c` stays the same. Otherwise check the pins at its top, and `clock_mode` if the LAN8720 gets its 50 MHz from its own oscillator (`EMAC_CLK_EXT_IN`, GPIO 0). The link's pins are in `link.c`, the LED's in `main.c`.
+Olimex publishes the schematic of the ESP32-GATEWAY. If you copy its Ethernet part, `network.c` stays the same. Otherwise check the pins at its top, and `clock_mode` if the LAN8720 gets its 50 MHz from its own oscillator (`EMAC_CLK_EXT_IN`, GPIO 0). GPIO 0 also decides how the ESP32 starts, so that oscillator must be off until it has started. The link's pins are in `link.c`, the LED's in `main.c`.
 
 ## The first start, without pump and lights
 
