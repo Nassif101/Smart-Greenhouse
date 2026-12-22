@@ -8,9 +8,11 @@
 #include "stm32h7xx.h"
 
 /* Upper limits for the wait loops, so a broken ADC cannot stop the program.
- * Both are far longer than the ADC ever needs. */
-#define START_LIMIT  10000000U
-#define READ_LIMIT   100000U
+ * One turn takes very roughly 0.1 us. Calibration needs about 20 ms and a
+ * conversion about 50 us, so both limits leave plenty of room. READ_LIMIT must
+ * also stay short, because the control task runs every 20 ms. */
+#define START_LIMIT  2000000U
+#define READ_LIMIT   5000U
 
 #define SOIL_SAMPLES 16U
 
@@ -46,7 +48,9 @@ void analog_init(void)
 
     /* RM0433, "Analog-to-digital converters (ADC)", in the order the manual
      * gives: wake up, start the regulator, calibrate, enable. */
-    ADC12_COMMON->CCR = 2U << ADC_CCR_PRESC_Pos;     /* 64 MHz / 4 = 16 MHz */
+
+    /* 64 MHz / 4 = 16 MHz. Chip revision V then halves it again, to 8 MHz. */
+    ADC12_COMMON->CCR = 2U << ADC_CCR_PRESC_Pos;
 
     ADC1->CR = 0U;                                   /* leave deep power-down */
     ADC1->CR = ADC_CR_ADVREGEN | ADC_CR_BOOST_0;     /* regulator on, speed range */
@@ -67,8 +71,8 @@ void analog_init(void)
     ADC1->CFGR = ADC_CFGR_OVRMOD;
     ADC1->PCSEL = (1U << SOIL_ADC_INPUT) | (1U << PUMP_CURRENT_ADC_INPUT);
 
-    /* Sample each input for 387.5 ADC clocks, about 50 us. Slow, but the soil
-     * sensor cannot charge the ADC quickly. SMPR2 covers inputs 10 to 19. */
+    /* Sample each input for 387.5 ADC clocks, about 50 us at 8 MHz. Slow, but the
+     * soil sensor cannot charge the ADC quickly. SMPR2 covers inputs 10 to 19. */
     ADC1->SMPR2 = (6U << ((SOIL_ADC_INPUT - 10U) * 3U)) |
                   (6U << ((PUMP_CURRENT_ADC_INPUT - 10U) * 3U));
 }
