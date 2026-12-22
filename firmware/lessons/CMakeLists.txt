@@ -49,3 +49,12 @@ stm32h7_add_executable(lesson_08_freertos_queues_sync
     SOURCES 08_freertos_queues_sync/main.c
     LIBS    stm32h7_board freertos_kernel
 )
+
+# Bench lessons: each one runs a real driver of the greenhouse controller
+set(CONTROLLER_DRIVERS "${CMAKE_SOURCE_DIR}/stm32h7_main_controller/Drivers")
+
+stm32h7_add_executable(lesson_09_outputs
+    SOURCES  09_outputs/main.c "${CONTROLLER_DRIVERS}/outputs.c"
+    INCLUDES "${CONTROLLER_DRIVERS}"
+    LIBS     stm32h7_board stm32h7_time
+)
