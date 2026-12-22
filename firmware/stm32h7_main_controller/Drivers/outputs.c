@@ -9,10 +9,15 @@
 #include "board_pins.h"
 #include "stm32h7xx.h"
 
-#define TIMER_CLOCK_HZ  200000000U   /* TIM3 and TIM4, see board_clock.c */
+/* The bus of TIM3 and TIM4 (APB1) runs at 100 MHz. Timers get twice that,
+ * because the bus clock is divided down (see board_clock.h). */
+#define TIMER_CLOCK_HZ  200000000U
 #define COUNTER_HZ      1000000U     /* the timers count once per microsecond */
 #define LED_PERIOD      (COUNTER_HZ / LED_PWM_HZ)
 #define FAN_PERIOD      (COUNTER_HZ / FAN_PWM_HZ)
+
+_Static_assert(LED_PERIOD <= 65536U && FAN_PERIOD <= 65536U,
+               "TIM3 and TIM4 are 16-bit: use a PWM frequency of 16 Hz or more");
 
 /* RM0433, "General-purpose timers (TIM2/TIM3/TIM4/TIM5)", section "PWM mode". */
 static void timer_init(TIM_TypeDef *tim, uint32_t period, bool active_high)
@@ -33,7 +38,7 @@ static void timer_init(TIM_TypeDef *tim, uint32_t period, bool active_high)
     tim->CR1 = TIM_CR1_ARPE | TIM_CR1_CEN;
 }
 
-/* RM0433, "General-purpose I/Os (GPIO)", section "I/O alternate function". */
+/* RM0433, "General-purpose I/Os (GPIO)", registers AFR and MODER. */
 static void pin_to_timer(GPIO_TypeDef *port, uint32_t pin)
 {
     uint32_t shift = (pin % 8U) * 4U;
@@ -43,6 +48,7 @@ static void pin_to_timer(GPIO_TypeDef *port, uint32_t pin)
 
 void outputs_init(void)
 {
+    /* RM0433, "Reset and Clock Control (RCC)", registers AHB4ENR and APB1LENR. */
     RCC->AHB4ENR  |= RCC_AHB4ENR_GPIOCEN | RCC_AHB4ENR_GPIODEN;
     RCC->APB1LENR |= RCC_APB1LENR_TIM3EN | RCC_APB1LENR_TIM4EN;
     (void)RCC->APB1LENR;             /* wait until the clocks are on */
@@ -76,7 +82,8 @@ void outputs_fan(float percent)
 
 void outputs_pump(bool on)
 {
-    /* BSRR: the lower half sets a pin high, the upper half sets it low. */
+    /* RM0433, "General-purpose I/Os (GPIO)", register BSRR:
+     * the lower half sets a pin high, the upper half sets it low. */
     bool high = (on == (bool)PUMP_ACTIVE_HIGH);
     PUMP_PORT->BSRR = high ? (1U << PUMP_PIN) : (1U << (PUMP_PIN + 16U));
 }

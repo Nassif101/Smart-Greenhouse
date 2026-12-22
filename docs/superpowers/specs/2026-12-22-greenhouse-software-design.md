@@ -335,7 +335,7 @@ Each step ends with a working result and a short study page.
 - **Float switch:** not on the parts list. Without it the pump never runs.
 - **Pump current sensor:** not selected yet. Until it is fitted, a build option turns the overcurrent check off and the start-up message says so. The fuse is then the only overcurrent protection.
 - **Soil sensor pull-down:** a resistor of about 100 kΩ from the soil input to ground. Without it, an unplugged sensor can look like dry soil and start watering.
-- **Outputs off at reset:** the driver board must hold the pump, lights and fan off while the STM32 is starting or being programmed.
+- **Outputs off at reset:** the STM32 does not drive its pins while it is starting or being programmed, so the driver board must hold the loads off. Put a pull-down resistor (about 10 kΩ) on the input of each gate driver. One on the MOSFET gate alone is not enough, because the gate driver is stronger.
 - **Debugging:** outputs keep their last state while the program is paused at a breakpoint, so unplug the pump first.
 - **2-wire fan:** the docs say 2-wire, and the README also says 3-wire and 4-wire. This design uses 2-wire. A stopped fan can then only be noticed through `high_temperature`.
 

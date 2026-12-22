@@ -18,9 +18,10 @@ After that the timer works alone. The processor does nothing until the value cha
 
 ## Things to notice
 
-- The timer clock is 200 MHz. Dividing by 200 (`PSC` = 199) gives one count per microsecond.
+- The timer clock is 200 MHz, twice the 100 MHz of its bus, because the bus clock is divided down. Dividing by 200 (`PSC` = 199) gives one count per microsecond.
 - The LEDs and fan use different timers, because channels of one timer share a frequency.
-- `outputs_init` sets every output to "off" before it connects the pins. The other order could start the pump for a moment.
+- `outputs_init` sets every output to "off" before it connects the pins. With a circuit where low means "on", the other order would start the pump for a moment.
+- From reset until `outputs_init` has run, the chip does not drive these pins at all. Only a pull-down resistor on each driver input keeps the loads off during that time, which includes programming the chip.
 - `pwm_compare` limits its input, so a wrong value can never give a strange signal.
 
 ## In the manual (RM0433)
@@ -30,4 +31,4 @@ After that the timer works alone. The processor does nothing until the value cha
 
 ## Try it
 
-Set `LED_PWM_HZ` to 10 and set an LED to 50 %. You can now see the pulses that are normally too fast for your eyes.
+Set `LED_PWM_HZ` to 20 and set an LED to 50 %. You can now see it flicker, because the pulses are slow enough for your eyes. Then try 10: the build stops with an explanation, because the timer can only count to 65536.

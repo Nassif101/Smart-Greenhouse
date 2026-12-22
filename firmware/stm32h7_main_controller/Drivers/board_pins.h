@@ -1,7 +1,8 @@
 /*
  * board_pins.h - Every pin, frequency and electrical fact about the board.
  *
- * Moving to another PCB should only mean editing this file.
+ * Start here when moving to another PCB. A pin on another port or timer also
+ * needs its clock and AF number changed in the driver that uses it.
  * This file includes nothing, so the Mac tests can read it too.
  */
 #ifndef BOARD_PINS_H
@@ -17,8 +18,9 @@
 #define PUMP_PORT             GPIOD
 #define PUMP_PIN              13U   /* plain on/off output */
 
+/* 16 Hz or more, because the timers count to 65536 at most. */
 #define LED_PWM_HZ            1000U
-#define FAN_PWM_HZ            100U  /* 16 to 25000; choose on the bench */
+#define FAN_PWM_HZ            100U  /* choose on the bench */
 
 /* 1: a high signal turns the load on. 0: a low signal does. */
 #define LED_ACTIVE_HIGH       1

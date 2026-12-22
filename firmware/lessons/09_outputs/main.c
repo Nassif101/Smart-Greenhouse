@@ -7,7 +7,10 @@
  *
  * Safety:
  *   Start with an LED (with resistor) or a meter on each pin.
- *   Connect the pump, strips and fan only after every line below behaves.
+ *   Connect the pump, strips and fan only after every line below behaves, and
+ *   only with a pull-down resistor on each driver input. Until outputs_init()
+ *   has run, nothing else holds the loads off.
+ *   Unplug the pump before using breakpoints: a paused program leaves it on.
  *
  *   LED 1 = PC6   LED 2 = PC7   Fan = PD12   Pump = PD13
  */

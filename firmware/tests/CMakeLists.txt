@@ -11,10 +11,12 @@ set(CONTROLLER "${CMAKE_CURRENT_SOURCE_DIR}/../stm32h7_main_controller")
 
 enable_testing()
 
+# -fno-sanitize-recover makes undefined behaviour fail the test, not just print.
 function(greenhouse_test NAME)
     add_executable(${NAME} ${NAME}.c ${ARGN})
     target_include_directories(${NAME} PRIVATE "${CONTROLLER}/App" "${CONTROLLER}/Drivers")
-    target_compile_options(${NAME} PRIVATE -Wall -Wextra -g -fsanitize=address,undefined)
+    target_compile_options(${NAME} PRIVATE -Wall -Wextra -g
+        -fsanitize=address,undefined -fno-sanitize-recover=all)
     target_link_options(${NAME} PRIVATE -fsanitize=address,undefined)
     add_test(NAME ${NAME} COMMAND ${NAME})
 endfunction()
