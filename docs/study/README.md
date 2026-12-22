@@ -42,3 +42,4 @@ Follow one click on "Run the pump for 5 s". It passes through every layer:
 
 - The tests in `firmware/tests/` show what each rule should do, with numbers.
 - The [design](../superpowers/specs/2026-12-22-greenhouse-software-design.md) explains why it is built this way, and lists all settings, faults and messages.
+- The [list of decisions](../superpowers/decisions.md) explains details that look odd at first.
