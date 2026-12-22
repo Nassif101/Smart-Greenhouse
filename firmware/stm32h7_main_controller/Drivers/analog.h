@@ -26,7 +26,8 @@ static inline bool analog_soil_percent(uint16_t raw, int32_t raw_dry, int32_t ra
                                        float *percent)
 {
     int32_t span = raw_dry - raw_wet;
-    if (raw < SOIL_RAW_MIN || raw > SOIL_RAW_MAX || span < SOIL_MIN_CAL_SPAN) {
+    if (raw < SOIL_RAW_MIN || raw > SOIL_RAW_MAX ||
+        raw_wet < SOIL_RAW_MIN || span < SOIL_MIN_CAL_SPAN) {
         return false;
     }
     float p = 100.0f * (float)(raw_dry - (int32_t)raw) / (float)span;

@@ -43,6 +43,13 @@ int main(void)
     check_limits("fan_on_temp", 10, 31);
     check_limits("fan_full_temp", 27, 45);
 
+    /* With the other setting moved away, their own limits are reached too. */
+    settings_defaults(&s);
+    CHECK(settings_set(&s, "soil_wet", 100) == NULL && settings_set(&s, "soil_dry", 95) == NULL);
+    CHECK(settings_set(&s, "soil_dry", 0) == NULL && settings_set(&s, "soil_wet", 5) == NULL);
+    CHECK(settings_set(&s, "fan_full_temp", 45) == NULL && settings_set(&s, "fan_on_temp", 44) == NULL);
+    CHECK(settings_set(&s, "fan_on_temp", 10) == NULL && settings_set(&s, "fan_full_temp", 11) == NULL);
+
     check_limits("soil_raw_dry", 0, 65535);
     check_limits("soil_raw_wet", 0, 65535);
     check_limits("pulse_s", 1, 10);

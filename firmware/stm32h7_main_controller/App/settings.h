@@ -14,9 +14,9 @@
 
 typedef struct {
     int32_t soil_dry;         /* %, start watering below this */
-    int32_t soil_wet;         /* %, stop watering above this */
-    int32_t soil_raw_dry;     /* ADC value in dry soil; both 0 = not calibrated */
-    int32_t soil_raw_wet;     /* ADC value in wet soil */
+    int32_t soil_wet;         /* %, stop watering once this is reached */
+    int32_t soil_raw_dry;     /* ADC value in dry soil, 0 = not calibrated */
+    int32_t soil_raw_wet;     /* ADC value in wet soil, 0 = not calibrated */
     int32_t pulse_s;          /* length of one watering pulse */
     int32_t soak_s;           /* wait after a pulse, so the water can spread */
     int32_t pump_daily_s;     /* most pump time per day */

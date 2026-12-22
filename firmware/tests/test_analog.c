@@ -27,6 +27,7 @@ int main(void)
     CHECK(!analog_soil_percent(100, 50000, 25000, &p));     /* unplugged */
     CHECK(!analog_soil_percent(65000, 50000, 25000, &p));   /* shorted to supply */
     CHECK(!analog_soil_percent(37500, 0, 0, &p));           /* not calibrated */
+    CHECK(!analog_soil_percent(45000, 45000, 0, &p));       /* only the dry value saved so far */
     CHECK(!analog_soil_percent(37500, 38499, 37500, &p));   /* points too close */
     CHECK(analog_soil_percent(37500, 38500, 37500, &p));    /* just far enough apart */
     CHECK(!analog_soil_percent(37500, 25000, 50000, &p));   /* entered the wrong way round */

@@ -70,7 +70,8 @@ bool settings_valid(const settings_t *s)
             return false;
         }
     }
-    /* The gaps stop the pump and fan from switching on and off all the time. */
+    /* The first gap stops the pump from starting again at once. The second keeps
+     * cooling.c, which divides by it, from dividing by zero. */
     return s->soil_dry + 5 <= s->soil_wet && s->fan_on_temp + 1 <= s->fan_full_temp;
 }
 
