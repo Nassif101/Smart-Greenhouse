@@ -92,21 +92,22 @@ SECTIONS
     __exidx_end = .;
   } >FLASH
 
-  /* Constructor / destructor tables, used by __libc_init_array() */
-  .preinit_array :
+  /* Constructor / destructor tables, used by __libc_init_array(). READONLY, because
+   * they stay in flash. Otherwise the linker warns that code can be overwritten. */
+  .preinit_array (READONLY) :
   {
     PROVIDE_HIDDEN (__preinit_array_start = .);
     KEEP (*(.preinit_array*))
     PROVIDE_HIDDEN (__preinit_array_end = .);
   } >FLASH
-  .init_array :
+  .init_array (READONLY) :
   {
     PROVIDE_HIDDEN (__init_array_start = .);
     KEEP (*(SORT(.init_array.*)))
     KEEP (*(.init_array*))
     PROVIDE_HIDDEN (__init_array_end = .);
   } >FLASH
-  .fini_array :
+  .fini_array (READONLY) :
   {
     PROVIDE_HIDDEN (__fini_array_start = .);
     KEEP (*(SORT(.fini_array.*)))
