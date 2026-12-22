@@ -77,6 +77,12 @@ static void test_commands(void)
     CHECK_STR(parse(" { \"speed_percent\" : 70 , \"x\":{\"id\":1,\"y\":[2,3]}, \"id\" : 4294967295,"
                     "\"target\":\"fan1\",\"type\":\"command\" } \r\n"), NULL);
     CHECK(c.kind == CMD_FAN && c.value == 70 && c.has_id && c.id == 4294967295U);
+
+    /* The first of two equal keys counts. The ESP32 relies on this: it puts the real
+     * target first. A longer key is a different key. */
+    CHECK_STR(parse("{\"type\":\"command\",\"target\":\"fan1\",\"id_x\":5,\"id\":6,\"speed_percent\":7,"
+                    "\"speed_percent\":8,\"target\":\"pump1\",\"type\":\"network\"}"), NULL);
+    CHECK(c.kind == CMD_FAN && c.id == 6 && c.value == 7);
 }
 
 static void test_bad_commands(void)
@@ -167,11 +173,13 @@ static line_result_t feed(const char *text, size_t len)
 static void test_lines(void)
 {
     CHECK(feed("hel", 3) == LINE_NONE);
-    CHECK(feed("lo\r\n", 4) == LINE_READY);
+    CHECK(feed("lo\n", 3) == LINE_READY);
     CHECK_STR(reader.text, "hello");
     CHECK(feed("\n\r\n\n", 4) == LINE_NONE);            /* empty lines */
+    CHECK(feed("one\r", 4) == LINE_READY);              /* Enter in tio sends only this */
+    CHECK_STR(reader.text, "one");
     CHECK(feed("\0\0x\ty\n", 6) == LINE_READY);         /* noise while a board starts */
-    CHECK_STR(reader.text, "xy");
+    CHECK_STR(reader.text, "x y");                      /* 1<tab>0 must not become 10 */
 
     /* 300 characters that end in a stop command: its tail must not count as a command. */
     const char *stop = "{\"type\":\"command\",\"target\":\"system\",\"action\":\"stop\"}";
@@ -249,6 +257,21 @@ static void test_sensors(void)
     CHECK(sent("{\"type\":\"sensor\",\"name\":\"soil_moisture/zone1\",\"raw\":38000,\"status\":\"failed\"}"));
     CHECK(sent("{\"type\":\"sensor\",\"name\":\"water_level\",\"status\":\"low\"}"));
 
+    /* Each fault marks only its own sensor. */
+    const struct { int fault; const char *name; } own[] = {
+        {FAULT_LIGHT_SENSOR, "light_lux"}, {FAULT_SOIL_SENSOR, "soil_moisture/zone1"},
+        {FAULT_LOW_WATER, "water_level"},
+    };
+    for (size_t i = 0; i < sizeof own / sizeof own[0]; i++) {
+        r.faults = 1U << own[i].fault;
+        sent_count = 0;
+        CHECK(messages_sensors(&r, collect));
+        for (int k = 0; k < sent_count; k++) {
+            bool ok = strstr(sent_lines[k], "\"status\":\"ok\"") != NULL;
+            CHECK(ok == (strstr(sent_lines[k], own[i].name) == NULL));
+        }
+    }
+
     sent_count = 0;
     CHECK(messages_heartbeat(&r, collect));
     CHECK(sent_count == 1 && sent("{\"type\":\"heartbeat\",\"uptime_s\":3601}"));
@@ -312,7 +335,29 @@ static void test_changes(void)
     CHECK(sent_count == 1 && strlen(sent_lines[0]) > 200);
     CHECK(strstr(sent_lines[0], "\"unexpected_reset\",\"settings_invalid\"]}") != NULL);
 
-    /* No room to send: stop, and say so. */
+    /* One change of each kind: one line, or false if there is no room for it. */
+    report_t changes[7];
+    for (int i = 0; i < 7; i++) {
+        changes[i] = sample();
+    }
+    changes[0].out.pump = true;
+    changes[1].out.led_pct[0] = 61;
+    changes[2].out.led_pct[1] = 1;
+    changes[3].out.fan_pct = 41;
+    changes[4].faults = 1;
+    changes[5].mode = MODE_IDLE;
+    changes[6].settings.soak_s = 700;
+    last = sample();
+    for (int i = 0; i < 7; i++) {
+        sent_count = 0;
+        fail_after = 1000;
+        CHECK(messages_changes(&changes[i], &last, false, collect) && sent_count == 1);
+        sent_count = 0;
+        fail_after = 0;
+        CHECK(!messages_changes(&changes[i], &last, false, collect));
+    }
+
+    /* No room in the middle: stop, and say so. */
     sent_count = 0;
     fail_after = 3;
     CHECK(!messages_changes(&now, &last, true, collect));

@@ -37,7 +37,9 @@ void messages_ack(char *buf, size_t size, bool has_id, uint32_t id, const char *
  * send() returns false, which means that there is no room for the line. */
 typedef bool (*send_line_t)(const char *line);
 
-/* Outputs, faults, state and settings that differ from last, or all of them. */
+/* Outputs, faults, state and settings that differ from last, or all of them. After
+ * false, call it again later with the same last and all: it starts from the first
+ * line again. The very first call needs all = true, because last is still empty. */
 bool messages_changes(const report_t *now, const report_t *last, bool all, send_line_t send);
 bool messages_sensors(const report_t *now, send_line_t send);
 bool messages_heartbeat(const report_t *now, send_line_t send);

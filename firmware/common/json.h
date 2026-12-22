@@ -40,8 +40,9 @@ static inline int json_next(const json_t *j, int i)
     return i;
 }
 
-/* True only for exactly one complete object. jsmn lets some mistakes pass, such as
- * {"a" "b"} or two objects in a row, so they are checked here. */
+/* True for one object in which every key has one value. jsmn lets some mistakes pass.
+ * Those that could change the meaning, such as {"a" "b"} or two objects in a row, are
+ * refused here. Harmless ones, such as an extra comma, are not. */
 static inline bool json_parse(json_t *j, const char *text, size_t len)
 {
     jsmn_parser parser;

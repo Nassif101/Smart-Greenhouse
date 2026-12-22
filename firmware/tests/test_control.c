@@ -621,6 +621,11 @@ static void test_link(void)
     run(10100);                                     /* cable between the boards unplugged */
     net(true, -1);
     CHECK(report().resend == before + 4);
+    run(10100);
+    CHECK_STR(cmd(CMD_CLEAR_FAULTS, 0), NULL);      /* a command arrives first */
+    run(20);
+    net(true, -1);
+    CHECK(report().resend == before + 5);
 }
 
 static void test_settings_commands(void)
@@ -715,19 +720,23 @@ static void test_restarts(void)
     CHECK(b.soak_left_ms > 200000 && b.soak_left_ms < 400000);
 
     /* A pump that pulls the supply down resets the STM32 at every pulse. */
-    start();
-    in.soil_pct = 30;
-    for (int i = 0; i < 3; i++) {
-        CHECK_STR(state(), "INIT");
-        while (!out.pump) {
-            run(20);
+    for (int32_t soak_s = 600; soak_s <= 3600; soak_s += 3000) {
+        start();
+        s.soak_s = soak_s;
+        control_init(&c, &s, false, NULL, false);
+        in.soil_pct = 30;
+        for (int i = 0; i < 3; i++) {
+            CHECK_STR(state(), "INIT");
+            while (!out.pump) {
+                run(20);
+            }
+            out.pump = false;
+            restart(true);
         }
-        out.pump = false;
-        restart(true);
+        CHECK_STR(state(), "SAFE_SHUTDOWN");
     }
-    CHECK_STR(state(), "SAFE_SHUTDOWN");
 
-    /* Three unexpected resets within 30 minutes. */
+    /* Three unexpected resets in a short time. */
     start();
     restart(true);
     run(MINUTE);

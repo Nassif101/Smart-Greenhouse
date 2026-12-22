@@ -18,7 +18,7 @@ static const char *const mode_words[] = {"auto", "manual", "idle"};
 
 line_result_t line_feed(line_reader_t *r, char ch)
 {
-    if (ch == '\n') {
+    if (ch == '\n' || ch == '\r') {     /* Enter in a terminal program sends '\r' */
         line_result_t result = r->skipping ? LINE_TOO_LONG : r->len > 0U ? LINE_READY : LINE_NONE;
         r->text[r->len] = '\0';
         r->len = 0U;
@@ -26,7 +26,10 @@ line_result_t line_feed(line_reader_t *r, char ch)
         return result;
     }
     if ((unsigned char)ch < ' ') {
-        return LINE_NONE;       /* '\r', and noise while a board starts */
+        if (r->len == 0U) {
+            return LINE_NONE;           /* noise while a board starts */
+        }
+        ch = ' ';
     }
     if (r->len == LINE_MAX_LEN) {
         r->skipping = true;

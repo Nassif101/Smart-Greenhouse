@@ -38,7 +38,7 @@
 #define AT_ONCE             100000.0f   /* % per second */
 
 #define RESETS_MAX          3U
-#define RESETS_MS           (30U * MINUTE_MS)   /* longer than two soaks, see the spec */
+#define RESETS_MS           (10U * MINUTE_MS)   /* plus two soaks, see control_init */
 
 #define BIT(fault)          (1U << (fault))
 #define PUMP_FAULTS         (BIT(FAULT_LOW_WATER) | BIT(FAULT_PUMP_OVERCURRENT) | \
@@ -106,8 +106,10 @@ void control_init(control_t *c, const settings_t *s, bool settings_bad,
     }
     if (unexpected_reset) {
         set_fault(c, FAULT_UNEXPECTED_RESET, true);
+        /* If the pump pulls the supply down, there is one reset per pulse. With two
+         * soaks added, the third one still falls into this time. */
         if (c->resets == 0U) {
-            c->resets_left_ms = RESETS_MS;
+            c->resets_left_ms = RESETS_MS + 2U * (uint32_t)s->soak_s * 1000U;
         }
         c->resets++;
         if (c->resets >= RESETS_MAX) {
@@ -289,7 +291,7 @@ static void network_message(control_t *c, const command_t *cmd)
         c->time_known = true;
     }
     /* Send everything again if messages may have been lost until now. */
-    if (!c->link_seen || has(c, FAULT_COMM_TIMEOUT) || (cmd->mqtt_up && !c->mqtt_up)) {
+    if (!c->link_seen || (cmd->mqtt_up && !c->mqtt_up)) {
         c->resend++;
     }
     c->link_seen = true;
@@ -340,6 +342,9 @@ static void update_timers(control_t *c, uint32_t dt_ms)
     c->day_ms = (c->day_ms + (int32_t)dt_ms) % (int32_t)DAY_MS;
 
     c->link_left_ms = countdown(c->link_left_ms, dt_ms);
+    if (c->link_left_ms == 0U) {
+        c->link_seen = false;
+    }
     c->rest_left_ms = countdown(c->rest_left_ms, dt_ms);
     c->manual_left_ms = countdown(c->manual_left_ms, dt_ms);
     if (c->mode == MODE_MANUAL && c->manual_left_ms == 0U) {

@@ -135,7 +135,7 @@ Mode rules:
 - Pump, light and fan commands are accepted only in `MANUAL`.
 - Entering `MANUAL` turns the pump off and leaves the lights and fan as they were.
 - `MANUAL` returns to `AUTO` after 60 minutes without a command, so plants are not forgotten.
-- `SAFE_SHUTDOWN` turns everything off. It is triggered by the dashboard's stop button, or by three unexpected resets (watchdog or supply dip) within 30 minutes. That is long enough to catch a pump that pulls the supply down at every pulse, because pulses are about 10 minutes apart. It ends with `clear_faults` or a full power cut, and then returns to `AUTO`.
+- `SAFE_SHUTDOWN` turns everything off. It is triggered by the dashboard's stop button, or by three unexpected resets (watchdog or supply dip) within 10 minutes plus two times `soak_s`, which is 30 minutes with the default settings. That catches a pump that pulls the supply down at every pulse, because pulses are `soak_s` apart. It ends with `clear_faults` or a full power cut, and then returns to `AUTO`.
 
 ### What survives a restart
 
