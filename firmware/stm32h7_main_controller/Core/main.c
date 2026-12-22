@@ -8,9 +8,9 @@
  *                                           <----------
  *                                            commands
  *
- * Every arrow is a FreeRTOS queue, so no two tasks use the same variable. The queues
- * "readings" and "report" have one place: a new value replaces the old one, and the
- * reader looks at it without taking it out.
+ * Every arrow is a FreeRTOS queue. The only variables that tasks share are the two
+ * "alive" times below. The queues "readings" and "report" have one place: a new value
+ * replaces the old one, and the reader looks at it without taking it out.
  *
  * Only control_task switches the outputs.
  */

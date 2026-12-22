@@ -40,4 +40,7 @@ Type or paste a line, then press Enter. `tio` does not show what you type.
 
 Use a new `id` each time. A repeated one gets the old answer and does nothing.
 
+- Without a float switch, connect PE4 to GND. Otherwise the tank counts as empty, and the pump is rejected with `low_water_level`.
+- After lesson 12, the first start reports damaged settings (`settings_invalid`), because the lesson uses the same place in flash. That is normal, and ends when you change a setting.
+
 CMake remembers the options. Go back with `cmake --preset debug -DLINK_ON_USB=OFF`.

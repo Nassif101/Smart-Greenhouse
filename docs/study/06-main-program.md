@@ -17,7 +17,7 @@ It starts everything in a safe order. Then three FreeRTOS tasks connect the driv
 
 ## Things to notice
 
-- **Three tasks because of waiting.** Reading a sensor takes 10 ms or more, and erasing flash up to 2.2 s. Neither may delay the pump's off switch. So `control_task` has the highest priority and never waits for anything slow.
+- **Three tasks because of waiting.** Reading a sensor takes 10 ms or more, and erasing flash up to 2.2 s. Neither may delay the pump's off switch. So `control_task` has the highest priority and never waits for anything slow. Only commands, including `stop`, may wait that long, in the one save out of 1024 that erases.
 - **No shared variables.** Data passes between tasks only through queues. FreeRTOS copies it, so no task ever sees a half-written report. Two numbers are the exception, `sensors_alive` and `link_alive`. A single 32-bit number is always written in one piece.
 - **Two kinds of queue.** Commands and answers must all arrive, so they wait in line. Of readings and reports only the newest matters, so those queues have one place that is overwritten.
 - **The watchdog watches all three tasks.** Only `control_task` feeds it, and only if the other two have finished a round within 5 s.
@@ -30,4 +30,4 @@ FreeRTOS: `xQueueOverwrite`, `xQueuePeek`, `vTaskDelayUntil`. ARM Cortex-M7: "Ha
 
 ## Try it
 
-Run the greenhouse in the emulator (see the [firmware README](../../firmware/README.md#the-greenhouse-in-the-emulator)). Send the pump command above without switching to manual mode first. Then do it right. Then empty the tank while the pump runs. How long does the pump go on, and which number in `control.c` says so?
+Run the greenhouse in the emulator (see the [firmware README](../../firmware/README.md#the-greenhouse-in-the-emulator)). Send the pump command above without switching to manual mode first. Then do it right. Use a new `id` each time, because a repeated one only gets its old answer. Then empty the tank while the pump runs. How long does the pump go on, and which number in `control.c` says so?

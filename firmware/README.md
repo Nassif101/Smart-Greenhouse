@@ -67,7 +67,7 @@ tio -b 115200 /dev/cu.usbmodem*
 
 ## The Greenhouse in the Emulator
 
-Runs the real STM32 program on the Mac, without a board. It needs [Renode](https://renode.io) in `~/Applications`. Use three terminals:
+Runs the real STM32 program on the Mac, without a board. It needs [Renode](https://renode.io) in `~/Applications`. Build first, then use three terminals, all in the top folder of the repository:
 
 ```bash
 firmware/tools/emulate.sh greenhouse_main_controller   # 1: the emulator, change the world here
@@ -75,7 +75,7 @@ tio /tmp/stm32-console                                 # 2: the USB console, sho
 tio /tmp/stm32-link                                    # 3: the line to the ESP32, type commands here
 ```
 
-For example, paste these into terminal 3, each followed by Enter:
+For example, paste these into terminal 3, each followed by Enter. Every new command needs a new `id`:
 
 ```json
 {"type":"command","id":1,"target":"mode","value":"manual"}
