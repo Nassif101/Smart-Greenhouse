@@ -27,7 +27,7 @@ Read `control_step` at the end of `control.c` first. Every 20 ms it does this:
 
 1. Update the timers, then the faults.
 2. Ask the mode what it wants: `AUTO` uses the three rules, `MANUAL` uses your commands.
-3. Apply the safety limits. They come last, so nothing can get around them. From weak to strong:
+3. Apply the safety limits. They come last, so nothing can get around them. (Reasons that only hold back automatic watering, such as a failed soil sensor, are in `may_water`.) From weak to strong:
    1. Low water, overcurrent or daily limit: pump off.
    2. Air sensor lost: fan at 50 % or more.
    3. 40 °C or hotter: lights off, fan at 100 %.
@@ -36,4 +36,4 @@ Read `control_step` at the end of `control.c` first. Every 20 ms it does this:
 
 ## Try it
 
-In `settings.h`, change `CHECK_PULSES` from 3 to 2. Before you run the Mac tests, write down which checks in `test_rules.c` will fail and why. Then change it back.
+In `settings.h`, change `CHECK_PULSES` from 3 to 2. Before you run the Mac tests, write down which checks in `test_rules.c` will fail and why. Two other tests fail as well, because they count on three pulses. Then change it back.

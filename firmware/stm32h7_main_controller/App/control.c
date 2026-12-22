@@ -3,7 +3,8 @@
  *
  * control_step, at the end of this file, shows the order in which everything runs.
  * The mode decides what it wants first. apply_limits comes last and is the only
- * place that can overrule it.
+ * place that can overrule it. Reasons that only hold back automatic watering, such
+ * as a failed soil sensor, are in may_water.
  */
 #include "control.h"
 
@@ -37,7 +38,7 @@
 #define AT_ONCE             100000.0f   /* % per second */
 
 #define RESETS_MAX          3U
-#define RESETS_MS           (10U * MINUTE_MS)
+#define RESETS_MS           (30U * MINUTE_MS)   /* longer than two soaks, see the spec */
 
 #define BIT(fault)          (1U << (fault))
 #define PUMP_FAULTS         (BIT(FAULT_LOW_WATER) | BIT(FAULT_PUMP_OVERCURRENT) | \
@@ -101,6 +102,7 @@ void control_init(control_t *c, const settings_t *s, bool settings_bad,
         c->watering.ineffective = has(c, FAULT_WATERING_INEFFECTIVE);
         c->watering.phase = WATER_SOAK;
         c->watering.left_ms = backup->soak_left_ms;
+        c->rest_left_ms = REST_MS;      /* the pump may have run just before the reset */
     }
     if (unexpected_reset) {
         set_fault(c, FAULT_UNEXPECTED_RESET, true);
@@ -165,10 +167,20 @@ void control_get_report(const control_t *c, report_t *r)
 
 /* ---- Commands ---- */
 
+/* Ends a run. Then the pump rests, and the water gets time to spread. */
+static void stop_pump(control_t *c)
+{
+    c->run_left_ms = 0U;
+    if (c->out.pump) {
+        c->rest_left_ms = REST_MS;
+        watering_stop(&c->watering, &c->settings);
+    }
+}
+
 static void set_mode(control_t *c, run_mode_t mode)
 {
     c->mode = mode;
-    c->run_left_ms = 0U;
+    stop_pump(c);
     for (int i = 0; i < 2; i++) {       /* MANUAL begins with the lights as they are */
         c->led_target[i] = c->out.led_pct[i];
         c->led_rate[i] = AT_ONCE;
@@ -178,10 +190,7 @@ static void set_mode(control_t *c, run_mode_t mode)
 static const char *pump_command(control_t *c, const command_t *cmd)
 {
     if (!cmd->on) {                     /* always accepted */
-        c->run_left_ms = 0U;
-        if (c->watering.phase == WATER_PULSE) {
-            watering_stop(&c->watering, &c->settings);
-        }
+        stop_pump(c);
         return NULL;
     }
     if (c->mode != MODE_MANUAL) {
@@ -246,7 +255,9 @@ static const char *run_command(control_t *c, const command_t *cmd)
     case CMD_FAN:
         return fan_command(c, cmd);
     case CMD_MODE:
-        set_mode(c, (run_mode_t)cmd->value);
+        if (c->mode != (run_mode_t)cmd->value) {
+            set_mode(c, (run_mode_t)cmd->value);
+        }
         return NULL;
     case CMD_CONFIG: {
         const char *reason = settings_set(&c->settings, cmd->name, cmd->value);
@@ -277,7 +288,8 @@ static void network_message(control_t *c, const command_t *cmd)
         c->day_ms = cmd->local_s * 1000;
         c->time_known = true;
     }
-    if (!c->link_seen || (cmd->mqtt_up && !c->mqtt_up)) {
+    /* Send everything again if messages may have been lost until now. */
+    if (!c->link_seen || has(c, FAULT_COMM_TIMEOUT) || (cmd->mqtt_up && !c->mqtt_up)) {
         c->resend++;
     }
     c->link_seen = true;
@@ -420,7 +432,6 @@ static void apply_limits(control_t *c, outputs_t *want)
 {
     if ((c->faults & PUMP_FAULTS) != 0U) {
         want->pump = false;
-        c->run_left_ms = 0U;            /* do not go on when the fault is over */
     }
     if (has(c, FAULT_AIR_SENSOR)) {
         want->fan_pct = fmaxf(want->fan_pct, no_sensor_fan_pct(c));
@@ -462,9 +473,8 @@ void control_step(control_t *c, const inputs_t *in, uint32_t dt_ms, outputs_t *o
     if (want.pump && !c->out.pump) {
         c->inrush_left_ms = INRUSH_MS;
     }
-    if (!want.pump && c->out.pump) {    /* after every run: rest, and let the water spread */
-        c->rest_left_ms = REST_MS;
-        watering_stop(&c->watering, &c->settings);
+    if (!want.pump) {
+        stop_pump(c);
     }
     c->out = want;
     *out = want;

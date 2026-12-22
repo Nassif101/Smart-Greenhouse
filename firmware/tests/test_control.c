@@ -131,7 +131,12 @@ static void test_modes(void)
     CHECK_STR(cmd(CMD_FAN, 50), NULL);
     run(2000);
     CHECK(out.fan_pct == 50);
-    run(59 * MINUTE);
+    run(40 * MINUTE);
+    CHECK_STR(cmd(CMD_FAN, 50), NULL);      /* starts the 60 minutes again */
+    for (int i = 0; i < 59; i++) {
+        run(MINUTE);
+        net(true, -1);                      /* but a network message does not */
+    }
     CHECK_STR(state(), "MANUAL_CONTROL");
     run(2 * MINUTE);
     CHECK_STR(state(), "AUTO_CONTROL");     /* forgotten in MANUAL */
@@ -176,6 +181,12 @@ static void test_manual_lights_and_fan(void)
     CHECK_NEAR(out.led_pct[0], 35, 0.5f);
     run(2600);
     CHECK_NEAR(out.led_pct[0], 10, 0.01f);
+
+    CHECK_STR(led(0, 60, 10), NULL);
+    run(5000);
+    CHECK_STR(cmd(CMD_MODE, MODE_MANUAL), NULL);    /* already in MANUAL: nothing changes */
+    run(5100);
+    CHECK_NEAR(out.led_pct[0], 60, 0.01f);
 
     CHECK_STR(led(0, 101, 0), "out_of_range");
     CHECK_STR(led(0, -1, 0), "out_of_range");
@@ -240,6 +251,41 @@ static void test_manual_pump(void)
     CHECK_STR(cmd(CMD_MODE, MODE_MANUAL), NULL);
     run(20);
     CHECK(!out.pump);
+}
+
+/* Several commands can arrive within one step. The pump must rest all the same. */
+static void test_pump_always_rests(void)
+{
+    start_manual();
+    in.soil_pct = 30;
+    run(MINUTE);
+    CHECK_STR(pump_on(9), NULL);
+    run(5000);
+    CHECK_STR(cmd(CMD_MODE, MODE_AUTO), NULL);      /* not straight into an automatic pulse */
+    run(590000);
+    CHECK(pump_ms == 5000);
+
+    start_manual();
+    CHECK_STR(pump_on(10), NULL);
+    run(5000);
+    CHECK_STR(pump_off(), NULL);
+    CHECK_STR(pump_on(10), "pump_busy");
+    run(20);
+    CHECK(!out.pump);
+
+    start();
+    in.soil_pct = 30;
+    run(61000);
+    CHECK(out.pump);
+    CHECK_STR(cmd(CMD_MODE, MODE_MANUAL), NULL);
+    CHECK_STR(pump_on(10), "pump_busy");
+
+    start_manual();
+    CHECK_STR(pump_on(10), NULL);
+    run(5000);
+    restart(true);
+    CHECK_STR(cmd(CMD_MODE, MODE_MANUAL), NULL);
+    CHECK_STR(pump_on(10), "pump_busy");
 }
 
 static void test_daily_limit(void)
@@ -321,6 +367,13 @@ static void test_low_water(void)
     run(200);
     CHECK(!has("low_water_level"));
 
+    /* A float that bobs up and down for short moments is not low water. */
+    for (int i = 0; i < 20; i++) {
+        in.water_present = !in.water_present;
+        run(500);
+    }
+    CHECK(!has("low_water_level"));
+
     /* A run that was cut off does not go on when the water is back. */
     CHECK_STR(pump_on(10), NULL);
     in.water_present = false;
@@ -361,10 +414,12 @@ static void test_heat_and_lost_sensors(void)
 {
     start_manual();
     CHECK_STR(led(0, 80, 0), NULL);
+    CHECK_STR(led(1, 80, 0), NULL);
     run(20);
     in.air_c = 40;
     run(20);
-    CHECK(out.fan_pct == 100 && out.led_pct[0] == 0 && has("high_temperature"));
+    CHECK(out.fan_pct == 100 && out.led_pct[0] == 0 && out.led_pct[1] == 0);
+    CHECK(has("high_temperature"));
     CHECK_STR(state(), "FAULT");
     CHECK_STR(led(1, 50, 0), "high_temperature");
     CHECK_STR(led(1, 0, 0), NULL);
@@ -405,9 +460,18 @@ static void test_heat_and_lost_sensors(void)
     CHECK_STR(cmd(CMD_FAN, 0), NULL);
     run(2000);
     CHECK(out.fan_pct == 50);
+    CHECK_STR(cmd(CMD_FAN, 80), NULL);
+    run(20);
+    CHECK(out.fan_pct == 80);               /* "at least 50 %" */
+    CHECK_STR(cmd(CMD_FAN, 0), NULL);
     in.air_age_ms = 0;
     run(20);
     CHECK(out.fan_pct == 0);
+    CHECK_STR(cmd(CMD_FAN, 30), NULL);
+    run(20);
+    CHECK(out.fan_pct == 100);              /* a push to start turning */
+    run(1000);
+    CHECK(out.fan_pct == 30);
 
     start();
     CHECK_STR(config("fan_min", 60), NULL); /* this fan does not turn at 50 % */
@@ -554,6 +618,9 @@ static void test_link(void)
     CHECK(report().resend == before + 2);
     net(true, -1);
     CHECK(report().resend == before + 3);
+    run(10100);                                     /* cable between the boards unplugged */
+    net(true, -1);
+    CHECK(report().resend == before + 4);
 }
 
 static void test_settings_commands(void)
@@ -572,6 +639,16 @@ static void test_settings_commands(void)
     control_init(&c, &s, true, NULL, false);
     restart(false);
     CHECK(!has("settings_invalid"));
+}
+
+static void test_report(void)
+{
+    start_manual();
+    in.lux = 1234;
+    CHECK_STR(led(1, 40, 0), NULL);
+    run(90000);
+    report_t r = report();
+    CHECK(r.mode == MODE_MANUAL && r.uptime_s == 90 && r.in.lux == 1234 && r.out.led_pct[1] == 40);
 }
 
 static void test_restarts(void)
@@ -597,7 +674,7 @@ static void test_restarts(void)
     }
     CHECK(pump_ms == 55000);
     restart(false);
-    run(20);
+    run(30000);
     CHECK_STR(cmd(CMD_MODE, MODE_MANUAL), NULL);
     CHECK_STR(pump_on(10), NULL);
     run(41000);
@@ -618,12 +695,39 @@ static void test_restarts(void)
     CHECK_STR(cmd(CMD_CLEAR_FAULTS, 0), NULL);
     CHECK(!has("unexpected_reset"));
 
+    /* The same for a manual run. The 24 hours go on too. */
+    start_manual();
+    run(HOUR);
+    CHECK_STR(cmd(CMD_MODE, MODE_MANUAL), NULL);
+    CHECK_STR(pump_on(5), NULL);
+    run(1000);
+    b = restart(false);
+    CHECK(b.soak_left_ms == 600000);
+    b = restart(false);
+    CHECK(b.window_left_ms == 23 * HOUR - 1000);
+    start();
+    in.soil_pct = 30;
+    run(63000);
+
     /* Reset in the middle of a soak: the rest of it is still waited for. */
     run(300000);
     b = restart(false);
     CHECK(b.soak_left_ms > 200000 && b.soak_left_ms < 400000);
 
-    /* Three unexpected resets within 10 minutes. */
+    /* A pump that pulls the supply down resets the STM32 at every pulse. */
+    start();
+    in.soil_pct = 30;
+    for (int i = 0; i < 3; i++) {
+        CHECK_STR(state(), "INIT");
+        while (!out.pump) {
+            run(20);
+        }
+        out.pump = false;
+        restart(true);
+    }
+    CHECK_STR(state(), "SAFE_SHUTDOWN");
+
+    /* Three unexpected resets within 30 minutes. */
     start();
     restart(true);
     run(MINUTE);
@@ -636,17 +740,17 @@ static void test_restarts(void)
     restart(true);
     CHECK_STR(state(), "INIT");             /* clearing starts the count again */
 
-    /* Three within 12 or 25 minutes are not enough. */
+    /* Three within 32 or 80 minutes are not enough. */
     start();
     for (int i = 0; i < 3; i++) {
         restart(true);
-        run(6 * MINUTE);
+        run(16 * MINUTE);
     }
     CHECK_STR(state(), "AUTO_CONTROL");
     start();
     for (int i = 0; i < 3; i++) {
         restart(true);
-        run(12 * MINUTE);
+        run(40 * MINUTE);
     }
     CHECK_STR(state(), "AUTO_CONTROL");
 
@@ -663,6 +767,7 @@ int main(void)
     test_modes();
     test_manual_lights_and_fan();
     test_manual_pump();
+    test_pump_always_rests();
     test_daily_limit();
     test_automatic_watering();
     test_low_water();
@@ -673,6 +778,7 @@ int main(void)
     test_ids();
     test_link();
     test_settings_commands();
+    test_report();
     test_restarts();
     TEST_END();
 }

@@ -19,7 +19,7 @@
 typedef struct {
     float air_c, humidity_pct, lux, soil_pct, pump_amps;
     uint16_t soil_raw;
-    uint32_t air_age_ms, lux_age_ms;    /* time since the last good reading */
+    uint32_t air_age_ms, lux_age_ms;    /* since the last good reading; 10000 or more before the first */
     bool soil_ok, water_present;
 } inputs_t;
 

@@ -375,8 +375,8 @@ run(10100); CHECK(has("comm_timeout")); net(-1); run(20); CHECK(!has("comm_timeo
 /* overcurrent before    */ CHECK(has("pump_overcurrent"));
 /* 55 s of pump time used, then 10 s asked */ CHECK(pump_ms == 5000);
 /* reset during a pulse  */ CHECK(b.soak_left_ms == 600000);
-/* three unexpected resets within 600 s */ CHECK_STR(state(), "SAFE_SHUTDOWN");
-/* three spread over 25 minutes         */ CHECK_STR(state(), "AUTO_CONTROL");
+/* three unexpected resets within 30 min */ CHECK_STR(state(), "SAFE_SHUTDOWN");
+/* three spread over 32 minutes         */ CHECK_STR(state(), "AUTO_CONTROL");
 /* settings_bad = true   */ CHECK(has("settings_invalid")); CHECK(!config("soil_dry", 40)); CHECK(!has("settings_invalid"));
 ```
 
