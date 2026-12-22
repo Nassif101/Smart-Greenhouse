@@ -14,7 +14,8 @@ enable_testing()
 # -fno-sanitize-recover makes undefined behaviour fail the test, not just print.
 function(greenhouse_test NAME)
     add_executable(${NAME} ${NAME}.c ${ARGN})
-    target_include_directories(${NAME} PRIVATE "${CONTROLLER}/App" "${CONTROLLER}/Drivers")
+    target_include_directories(${NAME} PRIVATE "${CONTROLLER}/App" "${CONTROLLER}/Drivers"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../common" "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/jsmn")
     target_compile_options(${NAME} PRIVATE -Wall -Wextra -g
         -fsanitize=address,undefined -fno-sanitize-recover=all)
     target_link_options(${NAME} PRIVATE -fsanitize=address,undefined)
@@ -30,3 +31,6 @@ greenhouse_test(test_rules "${CONTROLLER}/App/watering.c" "${CONTROLLER}/App/lig
 greenhouse_test(test_control "${CONTROLLER}/App/control.c" "${CONTROLLER}/App/watering.c"
                              "${CONTROLLER}/App/lighting.c" "${CONTROLLER}/App/cooling.c"
                              "${CONTROLLER}/App/settings.c")
+greenhouse_test(test_messages "${CONTROLLER}/App/messages.c" "${CONTROLLER}/App/control.c"
+                              "${CONTROLLER}/App/watering.c" "${CONTROLLER}/App/lighting.c"
+                              "${CONTROLLER}/App/cooling.c" "${CONTROLLER}/App/settings.c")

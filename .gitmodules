@@ -10,3 +10,6 @@
 [submodule "firmware/third_party/stm32h7xx_hal_driver"]
 	path = firmware/third_party/stm32h7xx_hal_driver
 	url = https://github.com/STMicroelectronics/stm32h7xx-hal-driver.git
+[submodule "firmware/third_party/jsmn"]
+	path = firmware/third_party/jsmn
+	url = https://github.com/zserge/jsmn

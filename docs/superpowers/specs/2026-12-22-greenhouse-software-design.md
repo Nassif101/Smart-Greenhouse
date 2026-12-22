@@ -231,7 +231,7 @@ The ESP32 picks the topic from `type` and `name`, then publishes the line unchan
 {"type":"ack","id":55,"status":"rejected","reason":"low_water_level"}
 ```
 
-Sensor names are `air_temperature`, `air_humidity`, `soil_moisture/zone1`, `light_lux` and `water_level` (`ok` or `low`). The STM32 sends every retained message again when the ESP32 reports that MQTT has connected, and after its own restart.
+Sensor names are `air_temperature`, `air_humidity`, `soil_moisture/zone1`, `light_lux` and `water_level` (`ok` or `low`). A failed sensor is sent with `"status":"failed"` and without a value. The soil message always carries the `raw` ADC value too, because calibration needs it before the percentage is known. The STM32 sends every retained message again when the ESP32 reports that MQTT has connected, and after its own restart.
 
 ### ESP32 to STM32
 
