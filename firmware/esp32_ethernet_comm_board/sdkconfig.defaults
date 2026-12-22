@@ -1,0 +1,7 @@
+# Everything that differs from ESP-IDF's defaults and is not a secret.
+CONFIG_IDF_TARGET="esp32"
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+
+# Restart if the main loop hangs. Publishing can wait 10 s for a bad connection.
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=30
+CONFIG_ESP_TASK_WDT_PANIC=y

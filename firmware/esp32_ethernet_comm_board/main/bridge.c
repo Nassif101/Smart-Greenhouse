@@ -8,16 +8,15 @@
 static const struct {
     const char *type;
     const char *topic;      /* with a "/" at the end, the message's name follows */
-    int qos;
     bool retain;
 } routes[] = {
-    {"sensor",    "sensors/",         0, false},
-    {"actuator",  "actuators/",       1, true},
-    {"faults",    "system/faults",    1, true},
-    {"status",    "system/status",    1, true},
-    {"heartbeat", "system/heartbeat", 0, false},
-    {"config",    "config/",          1, true},
-    {"ack",       "acks",             1, false},
+    {"sensor",    "sensors/",         false},
+    {"actuator",  "actuators/",       true},
+    {"faults",    "system/faults",    true},
+    {"status",    "system/status",    true},
+    {"heartbeat", "system/heartbeat", false},
+    {"config",    "config/",          true},
+    {"ack",       "acks",             false},
 };
 
 bool bridge_route(const char *line, route_t *r)
@@ -38,7 +37,6 @@ bool bridge_route(const char *line, route_t *r)
              name[strspn(name, "abcdefghijklmnopqrstuvwxyz0123456789_/")] != '\0')) {
             return false;
         }
-        r->qos = routes[i].qos;
         r->retain = routes[i].retain;
         int len = snprintf(r->topic, sizeof r->topic, "greenhouse/%s%s", routes[i].topic, name);
         return len < (int)sizeof r->topic;

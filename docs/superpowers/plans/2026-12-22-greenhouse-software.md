@@ -536,7 +536,7 @@ bool watchdog_unexpected_reset(bool backup_ok);   /* watchdog or supply dip; rea
 - Produces:
 
 ```c
-typedef struct { char topic[64]; int qos; bool retain; } route_t;
+typedef struct { char topic[64]; bool retain; } route_t;
 bool bridge_route(const char *line, route_t *r);              /* line from the STM32; false = ignore it */
 bool bridge_command(const char *topic, const char *payload, size_t len, char *line, size_t size);  /* false = invalid */
 void bridge_reject(const char *payload, size_t len, const char *reason, char *line, size_t size);  /* an ack with the id if readable */
@@ -547,9 +547,9 @@ void bridge_network(char *line, size_t size, bool ethernet, bool mqtt, int32_t l
 
 ```c
 /* routes: one check per row of the spec's table */
-CHECK(bridge_route(SENSOR_AIR_TEMP, &r)); CHECK_STR(r.topic, "greenhouse/sensors/air_temperature"); CHECK(r.qos == 0 && !r.retain);
-CHECK(bridge_route(FAULTS, &r)); CHECK_STR(r.topic, "greenhouse/system/faults"); CHECK(r.qos == 1 && r.retain);
-CHECK(bridge_route(ACK, &r)); CHECK_STR(r.topic, "greenhouse/acks"); CHECK(r.qos == 1 && !r.retain);
+CHECK(bridge_route(SENSOR_AIR_TEMP, &r)); CHECK_STR(r.topic, "greenhouse/sensors/air_temperature"); CHECK(!r.retain);
+CHECK(bridge_route(FAULTS, &r)); CHECK_STR(r.topic, "greenhouse/system/faults"); CHECK(r.retain);
+CHECK(bridge_route(ACK, &r)); CHECK_STR(r.topic, "greenhouse/acks"); CHECK(!r.retain);
 CHECK(!bridge_route("{\"type\":\"other\"}", &r)); CHECK(!bridge_route("boot text", &r));
 CHECK(!bridge_route("{\"type\":\"sensor\",\"name\":\"a/#\"}", &r));      /* only a-z, 0-9, _ and / */
 
@@ -567,7 +567,7 @@ CHECK_STR(b, "{\"type\":\"ack\",\"id\":9,\"status\":\"rejected\",\"reason\":\"co
 ```
 
 - [ ] **Step 2: Run the Mac tests.** Expected: build fails, `bridge.h` not found.
-- [ ] **Step 3: Write `bridge.c`:** a six-row table of `type`, topic prefix, QoS and retain, plus the fixed topics. Build a command by placing `"type"` and `"target"` first inside the payload object.
+- [ ] **Step 3: Write `bridge.c`:** a six-row table of `type`, topic prefix and retain, plus the fixed topics. Build a command by placing `"type"` and `"target"` first inside the payload object.
 - [ ] **Step 4: Run the Mac tests.** Expected: pass.
 - [ ] **Step 5: Commit** `add ESP32 bridge logic`.
 
@@ -586,13 +586,13 @@ CHECK_STR(b, "{\"type\":\"ack\",\"id\":9,\"status\":\"rejected\",\"reason\":\"co
 void    network_start(void);  bool network_up(void);  int32_t network_local_s(void);  /* -1 until the clock is set */
 typedef void (*mqtt_command_cb)(const char *topic, const char *payload, size_t len);
 void    mqtt_start(mqtt_command_cb on_command);  bool mqtt_up(void);  void mqtt_publish(const char *line, const route_t *r);
-void    link_start(void);  bool link_read_line(char *line, size_t size);  void link_write_line(const char *line);
+void    link_start(void);  const char *link_read_line(void);  void link_write_line(const char *line);  /* NULL = no line within 20 ms */
 ```
 
 - [ ] **Step 1: Install ESP-IDF 6.1.1** in `~/esp/esp-idf`, outside the repository, for the `esp32` target only.
 - [ ] **Step 2: Write `network.c`.** LAN87xx driver, address 0, MDC 23, MDIO 18, power pin GPIO 5, 50 MHz clock output on GPIO 17, DHCP, reconnect by the driver. Time from `pool.ntp.org`, with the time zone from the configuration menu (default `CET-1CEST,M3.5.0,M10.5.0/3`).
-- [ ] **Step 3: Write `mqtt.c`.** Clean session, automatic reconnect, subscribe to `greenhouse/commands/+/set` with QoS 1. The last will on `greenhouse/system/network` is `{"type":"network","status":"offline"}`, retained; on connection publish `"status":"online"`. Publish only while connected. Ignore messages that arrive in several parts.
-- [ ] **Step 4: Write `link.c` and `main.c`.** UART2 at 115200 on GPIO 32 (TX) and 16 (RX). Main loop: route each STM32 line to MQTT, send the network message every 5 s and on change. If no STM32 line arrived for 10 s, publish `"controller":"offline"` in the network topic and reject commands with `controller_offline`. The LED on GPIO 33 is on when MQTT is connected.
+- [ ] **Step 3: Write `mqtt.c`.** Clean session, automatic reconnect, subscribe to `greenhouse/commands/+/set` with QoS 1. The last will on `greenhouse/system/network` is `{"type":"network","status":"offline"}`, retained; on connection publish `"status":"online"`. Publish only while connected, everything with QoS 0 (the spec says why). Keepalive 15 s. Ignore messages that arrive in several parts and commands the broker stored (retained).
+- [ ] **Step 4: Write `link.c` and `main.c`.** UART2 at 115200 on GPIO 32 (TX) and 16 (RX). Main loop: route each STM32 line to MQTT, send the network message every 5 s and on change. If no STM32 line arrived for 10 s, publish `"controller":"offline"` in the network topic and reject commands with `controller_offline`. The LED on GPIO 33 is on when MQTT is connected. A watchdog restarts the ESP32 if the main loop stops for 30 s.
 - [ ] **Step 5: Build.** Run `idf.py set-target esp32 && idf.py build`. Expected: `Project build complete`, no warnings from our files.
 - [ ] **Step 6: Write the study page and README** (settings menu, flashing, wiring table) and commit `add ESP32 network program`.
 - [ ] **Step 7 (owner, when the board arrives):** check the pins against its schematic first. Then Ethernet alone: the log shows an IP address, and unplugging and replugging the cable recovers. Then wire the STM32: TX to PD6, RX to PD5, GND to GND.
@@ -610,7 +610,7 @@ void    link_start(void);  bool link_read_line(char *line, size_t size);  void l
 
 **Interfaces:**
 - Consumes: the topics and messages of Tasks 7 and 10
-- Produces: `greenhouse_sim`, the real control rules with a simple imitation greenhouse. It reads `<topic> <payload>` lines and writes `<topic><tab><qos><tab><0 or 1><tab><payload>` lines. `sim.sh` connects it to the broker, so the dashboard can be used before the hardware exists.
+- Produces: `greenhouse_sim`, the real control rules with a simple imitation greenhouse. It reads `<topic> <payload>` lines and writes `<topic><tab><0 or 1 for retain><tab><payload>` lines. `sim.sh` connects it to the broker, so the dashboard can be used before the hardware exists.
 
 - [ ] **Step 1: Write the broker setup.** `setup.sh` creates random passwords for the users `esp32` and `nodered`, a dashboard password and the hashed files, and never overwrites existing ones. Anonymous access is off.
 - [ ] **Step 2: Write the Node-RED image and `settings.js`.** The editor and dashboard need a password. For the dashboard, `middleware` checks the login and sets a random session cookie, and `ioMiddleware` accepts only that cookie, because some browsers do not send a login with websocket connections.

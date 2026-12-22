@@ -9,3 +9,9 @@ firmware/build/
 .DS_Store
 .cache/
 compile_commands.json
+
+# ESP-IDF: build results, downloaded components, and settings with the password
+firmware/esp32_ethernet_comm_board/build/
+firmware/esp32_ethernet_comm_board/managed_components/
+firmware/esp32_ethernet_comm_board/sdkconfig
+firmware/esp32_ethernet_comm_board/sdkconfig.old

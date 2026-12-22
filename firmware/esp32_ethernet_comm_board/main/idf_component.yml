@@ -1,0 +1,5 @@
+# Downloaded by the build from https://components.espressif.com
+dependencies:
+  idf: "~6.1.1"
+  espressif/lan87xx: "1.1.0"
+  espressif/mqtt: "1.2.0"

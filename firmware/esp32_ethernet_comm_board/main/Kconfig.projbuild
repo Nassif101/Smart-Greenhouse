@@ -1,0 +1,23 @@
+menu "Greenhouse"
+
+    config GREENHOUSE_BROKER_URI
+        string "MQTT broker"
+        default "mqtt://192.168.1.10"
+        help
+            The address of the computer that runs Mosquitto.
+
+    config GREENHOUSE_MQTT_USER
+        string "MQTT user"
+        default "esp32"
+
+    config GREENHOUSE_MQTT_PASSWORD
+        string "MQTT password"
+        default ""
+
+    config GREENHOUSE_TIME_ZONE
+        string "Time zone"
+        default "CET-1CEST,M3.5.0,M10.5.0/3"
+        help
+            In POSIX form. The default is Central Europe with summer time.
+
+endmenu

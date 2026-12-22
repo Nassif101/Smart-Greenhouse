@@ -24,28 +24,27 @@ static bool first_value(const char *key, const char *expected)
            strcmp(value, expected) == 0;
 }
 
-static bool route_is(const char *from_stm32, const char *topic, int qos, bool retain)
+static bool route_is(const char *from_stm32, const char *topic, bool retain)
 {
-    return bridge_route(from_stm32, &r) && strcmp(r.topic, topic) == 0 && r.qos == qos &&
-           r.retain == retain;
+    return bridge_route(from_stm32, &r) && strcmp(r.topic, topic) == 0 && r.retain == retain;
 }
 
 static void test_routes(void)
 {
     CHECK(route_is("{\"type\":\"sensor\",\"name\":\"air_temperature\",\"value\":24.7,\"unit\":\"C\",\"status\":\"ok\"}",
-                   "greenhouse/sensors/air_temperature", 0, false));
+                   "greenhouse/sensors/air_temperature", false));
     CHECK(route_is("{\"type\":\"sensor\",\"name\":\"soil_moisture/zone1\",\"raw\":0,\"status\":\"failed\"}",
-                   "greenhouse/sensors/soil_moisture/zone1", 0, false));
+                   "greenhouse/sensors/soil_moisture/zone1", false));
     CHECK(route_is("{\"type\":\"actuator\",\"name\":\"pump1\",\"state\":\"off\",\"status\":\"ok\"}",
-                   "greenhouse/actuators/pump1", 1, true));
+                   "greenhouse/actuators/pump1", true));
     CHECK(route_is("{\"type\":\"faults\",\"active\":[\"low_water_level\"]}",
-                   "greenhouse/system/faults", 1, true));
+                   "greenhouse/system/faults", true));
     CHECK(route_is("{\"type\":\"status\",\"state\":\"IDLE\",\"mode\":\"idle\"}",
-                   "greenhouse/system/status", 1, true));
-    CHECK(route_is("{\"type\":\"heartbeat\",\"uptime_s\":2}", "greenhouse/system/heartbeat", 0, false));
+                   "greenhouse/system/status", true));
+    CHECK(route_is("{\"type\":\"heartbeat\",\"uptime_s\":2}", "greenhouse/system/heartbeat", false));
     CHECK(route_is("{\"type\":\"config\",\"name\":\"soil_dry\",\"value\":35}",
-                   "greenhouse/config/soil_dry", 1, true));
-    CHECK(route_is("{\"type\":\"ack\",\"id\":55,\"status\":\"accepted\"}", "greenhouse/acks", 1, false));
+                   "greenhouse/config/soil_dry", true));
+    CHECK(route_is("{\"type\":\"ack\",\"id\":55,\"status\":\"accepted\"}", "greenhouse/acks", false));
 
     CHECK(!bridge_route("{\"type\":\"other\"}", &r));
     CHECK(!bridge_route("{\"name\":\"pump1\"}", &r));
@@ -85,7 +84,7 @@ static void test_stm32_lines(void)
 
     char ack[LINE_MAX_LEN + 1];
     messages_ack(ack, sizeof ack, true, 7, "low_water_level");
-    CHECK(route_is(ack, "greenhouse/acks", 1, false));
+    CHECK(route_is(ack, "greenhouse/acks", false));
 }
 
 static void test_commands(void)
@@ -170,7 +169,7 @@ static void test_reject(void)
     CHECK_STR(line, "{\"type\":\"ack\",\"status\":\"rejected\",\"reason\":\"invalid_json\"}");
     messages_ack(ack, sizeof ack, false, 0, "invalid_json");
     CHECK_STR(line, ack);
-    CHECK(route_is(line, "greenhouse/acks", 1, false));
+    CHECK(route_is(line, "greenhouse/acks", false));
 }
 
 static void test_network(void)

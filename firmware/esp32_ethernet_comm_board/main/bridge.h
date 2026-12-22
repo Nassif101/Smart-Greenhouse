@@ -15,7 +15,6 @@
 
 typedef struct {
     char topic[64];
-    int qos;                /* 0: may get lost, 1: sent again until it has arrived */
     bool retain;            /* the broker keeps it for whoever connects later */
 } route_t;
 

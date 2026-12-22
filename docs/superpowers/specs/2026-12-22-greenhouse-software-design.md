@@ -215,15 +215,17 @@ Each message is one JSON object on one line, at most 256 characters. A longer or
 
 The ESP32 picks the topic from `type` and `name`, then publishes the line unchanged. All topics start with `greenhouse/`.
 
-| `type` | Sent | Topic | QoS | Retained |
-|---|---|---|---:|---|
-| `sensor` | Every 5 s | `sensors/<name>` | 0 | No |
-| `actuator` | On change | `actuators/<name>` | 1 | Yes |
-| `faults` | On change, with the full list | `system/faults` | 1 | Yes |
-| `status` | On change | `system/status` | 1 | Yes |
-| `heartbeat` | Every 2 s | `system/heartbeat` | 0 | No |
-| `config` | On change | `config/<name>` | 1 | Yes |
-| `ack` | Once per command | `acks` | 1 | No |
+| `type` | Sent | Topic | Retained |
+|---|---|---|---|
+| `sensor` | Every 5 s | `sensors/<name>` | No |
+| `actuator` | On change | `actuators/<name>` | Yes |
+| `faults` | On change, with the full list | `system/faults` | Yes |
+| `status` | On change | `system/status` | Yes |
+| `heartbeat` | Every 2 s | `system/heartbeat` | No |
+| `config` | On change | `config/<name>` | Yes |
+| `ack` | Once per command | `acks` | No |
+
+All of these use QoS 0. TCP already delivers everything in order while the connection lasts, and after a new connection the STM32 sends all retained messages again. With QoS 1, the MQTT client would repeat old messages after that, and the dashboard could show an old state.
 
 ```json
 {"type":"sensor","name":"air_temperature","value":24.7,"unit":"C","status":"ok"}
