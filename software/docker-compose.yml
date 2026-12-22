@@ -19,9 +19,9 @@ services:
 
   node_red:
     build: node_red
-    command: --settings /project/settings.js
     volumes:
       - ./node_red:/project         # flows.json: what you change in the editor ends up here
+      - ./node_red/settings.js:/data/settings.js:ro
       - node_red_data:/data
     environment:
       FLOWS: /project/flows.json

@@ -31,7 +31,7 @@ Open <http://localhost:1880/dashboard>. The user is `greenhouse`, and `DASHBOARD
 docker compose run --rm --build simulator   # stop it with Ctrl+C
 ```
 
-The simulator takes the place of the STM32 and the ESP32. Stop it before you connect the real ESP32, because both would answer the same commands.
+The simulator takes the place of the STM32 and the ESP32. Stop it before you connect the real ESP32, because both would answer the same commands. If you restart the broker, restart the simulator too. Unlike the STM32, it does not send its states again.
 
 ## Connect the ESP32
 

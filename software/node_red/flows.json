@@ -241,7 +241,7 @@
     {
         "id": "g_settings",
         "type": "ui-group",
-        "name": "Settings",
+        "name": "Settings (whole numbers)",
         "page": "config_page",
         "width": "12",
         "height": "1",
@@ -261,6 +261,22 @@
         "x": 250,
         "y": 40,
         "wires": []
+    },
+    {
+        "id": "show_broker",
+        "type": "status",
+        "z": "tab_show",
+        "name": "connection to the broker",
+        "scope": [
+            "show_network"
+        ],
+        "x": 170,
+        "y": 100,
+        "wires": [
+            [
+                "show_controller"
+            ]
+        ]
     },
     {
         "id": "show_network",
@@ -301,7 +317,7 @@
         "color": "#0b0b0b",
         "wrapText": true,
         "className": "",
-        "value": "payload.status != \"online\" ? \"⚠ ESP32 offline\" : payload.controller = \"online\" ? \"online\" : \"⚠ STM32 offline\"",
+        "value": "status ? (status.fill = \"green\" ? \"waiting for ESP32\" : \"⚠ no broker\") : payload.status != \"online\" ? \"⚠ ESP32 offline\" : payload.controller = \"online\" ? \"online\" : \"⚠ STM32 offline\"",
         "valueType": "jsonata",
         "x": 720,
         "y": 140,
@@ -1284,35 +1300,37 @@
         "y": 220,
         "wires": [
             [
-                "cmd_mode_now",
+                "cmd_real",
                 "cmd_enable"
             ]
         ]
     },
     {
-        "id": "cmd_mode_now",
-        "type": "change",
+        "id": "cmd_real",
+        "type": "function",
         "z": "tab_commands",
-        "name": "mode now",
-        "rules": [
-            {
-                "t": "set",
-                "p": "payload",
-                "pt": "msg",
-                "to": "payload.mode",
-                "tot": "msg"
-            }
-        ],
-        "action": "",
-        "property": "",
-        "from": "",
-        "to": "",
-        "reg": false,
+        "name": "what is real",
+        "func": "/* Moves the controls to what the STM32 reports. A control shows at once what somebody wants.\n * If the STM32 does not accept it, the control goes back.\n *\n *   in:   a state       topic = greenhouse/system/status or greenhouse/actuators/<name>\n *         the answers   topic = answers\n *   out:  1 = mode, 2 = fan, 3 = LED 1, 4 = LED 2\n */\nconst real = context.get(\"real\") || [];             // the last reported value for each output\n\nif (msg.topic === \"answers\") {\n    return msg.payload[0].answer === \"accepted\" ? null : real.map((payload) => ({ payload }));\n}\n\nconst [output, payload] = {\n    \"greenhouse/system/status\": [0, msg.payload.mode],\n    \"greenhouse/actuators/fan1\": [1, msg.payload.speed_percent],\n    \"greenhouse/actuators/led1\": [2, msg.payload.brightness_percent],\n    \"greenhouse/actuators/led2\": [3, msg.payload.brightness_percent],\n}[msg.topic];\nreal[output] = payload;\ncontext.set(\"real\", real);\n\nconst messages = [null, null, null, null];\nmessages[output] = { payload };\nreturn messages;",
+        "outputs": 4,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 370,
-        "y": 220,
+        "y": 340,
         "wires": [
             [
                 "cmd_mode"
+            ],
+            [
+                "cmd_fan1"
+            ],
+            [
+                "cmd_led1"
+            ],
+            [
+                "cmd_led2"
             ]
         ]
     },
@@ -1415,7 +1433,7 @@
         "to": "",
         "reg": false,
         "x": 360,
-        "y": 280,
+        "y": 260,
         "wires": [
             [
                 "cmd_pump",
@@ -1457,7 +1475,7 @@
         "pointerupPayload": "",
         "pointerupPayloadType": "str",
         "x": 590,
-        "y": 280,
+        "y": 270,
         "wires": [
             [
                 "cmd_send"
@@ -1481,34 +1499,7 @@
         "y": 340,
         "wires": [
             [
-                "cmd_fan1_now"
-            ]
-        ]
-    },
-    {
-        "id": "cmd_fan1_now",
-        "type": "change",
-        "z": "tab_commands",
-        "name": "Fan now",
-        "rules": [
-            {
-                "t": "set",
-                "p": "payload",
-                "pt": "msg",
-                "to": "payload.speed_percent",
-                "tot": "msg"
-            }
-        ],
-        "action": "",
-        "property": "",
-        "from": "",
-        "to": "",
-        "reg": false,
-        "x": 370,
-        "y": 340,
-        "wires": [
-            [
-                "cmd_fan1"
+                "cmd_real"
             ]
         ]
     },
@@ -1564,34 +1555,7 @@
         "y": 400,
         "wires": [
             [
-                "cmd_led1_now"
-            ]
-        ]
-    },
-    {
-        "id": "cmd_led1_now",
-        "type": "change",
-        "z": "tab_commands",
-        "name": "LED 1 now",
-        "rules": [
-            {
-                "t": "set",
-                "p": "payload",
-                "pt": "msg",
-                "to": "payload.brightness_percent",
-                "tot": "msg"
-            }
-        ],
-        "action": "",
-        "property": "",
-        "from": "",
-        "to": "",
-        "reg": false,
-        "x": 370,
-        "y": 400,
-        "wires": [
-            [
-                "cmd_led1"
+                "cmd_real"
             ]
         ]
     },
@@ -1647,34 +1611,7 @@
         "y": 460,
         "wires": [
             [
-                "cmd_led2_now"
-            ]
-        ]
-    },
-    {
-        "id": "cmd_led2_now",
-        "type": "change",
-        "z": "tab_commands",
-        "name": "LED 2 now",
-        "rules": [
-            {
-                "t": "set",
-                "p": "payload",
-                "pt": "msg",
-                "to": "payload.brightness_percent",
-                "tot": "msg"
-            }
-        ],
-        "action": "",
-        "property": "",
-        "from": "",
-        "to": "",
-        "reg": false,
-        "x": 370,
-        "y": 460,
-        "wires": [
-            [
-                "cmd_led2"
+                "cmd_real"
             ]
         ]
     },
@@ -1805,11 +1742,40 @@
         ]
     },
     {
+        "id": "cmd_to_real",
+        "type": "link out",
+        "z": "tab_commands",
+        "name": "answers",
+        "mode": "link",
+        "links": [
+            "cmd_answered"
+        ],
+        "x": 1115,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "cmd_answered",
+        "type": "link in",
+        "z": "tab_commands",
+        "name": "answers",
+        "links": [
+            "cmd_to_real"
+        ],
+        "x": 225,
+        "y": 520,
+        "wires": [
+            [
+                "cmd_real"
+            ]
+        ]
+    },
+    {
         "id": "cmd_send",
         "type": "function",
         "z": "tab_commands",
         "name": "number and wait",
-        "func": "/* Gives every command a number (id) and waits for the answer with the same number.\n *\n *   in:   a command   topic = target, payload = the command without id\n *         an answer   topic = greenhouse/acks\n *   out:  1 = to MQTT, 2 = the last answers, newest first\n */\nconst waiting = context.get(\"waiting\") || {};       // id -> command without an answer yet\nconst answers = context.get(\"answers\") || [];\n\nfunction show(text, answer) {\n    answers.unshift({ time: Date.now(), text, answer });\n    answers.length = Math.min(answers.length, 20);\n    context.set(\"answers\", answers);\n    node.send([null, { payload: answers }]);\n}\n\nif (msg.topic === \"greenhouse/acks\") {\n    const command = waiting[msg.payload.id];\n    if (command) {                                  // otherwise somebody else sent it\n        clearTimeout(command.timer);\n        delete waiting[msg.payload.id];\n        show(command.text, msg.payload.reason || \"accepted\");\n    }\n    return;\n}\n\n/* The STM32 does not run a number twice. Starting at the current time avoids old numbers\n * after a restart. */\nconst id = Math.max(Math.floor(Date.now() / 1000), (context.get(\"id\") || 0) + 1);\ncontext.set(\"id\", id);\n\nconst text = msg.topic + \" \" + Object.values(msg.payload).join(\" \");\nconst timer = setTimeout(() => {\n    delete waiting[id];\n    show(text, \"no reply, it may still run\");\n}, 3000);\nwaiting[id] = { text, timer };\ncontext.set(\"waiting\", waiting);\n\nreturn [{ topic: `greenhouse/commands/${msg.topic}/set`, payload: { id, ...msg.payload } }, null];",
+        "func": "/* Gives every command a number (id) and waits for the answer with the same number.\n *\n *   in:   a command   topic = target, payload = the command without id\n *         an answer   topic = greenhouse/acks\n *   out:  1 = to MQTT, 2 = the last answers, newest first\n */\nconst waiting = context.get(\"waiting\") || {};       // id -> command without an answer\nconst answers = context.get(\"answers\") || [];\n\nfunction show(text, answer) {\n    answers.unshift({ time: Date.now(), text, answer });\n    answers.length = Math.min(answers.length, 20);\n    context.set(\"answers\", answers);\n    node.send([null, { topic: \"answers\", payload: answers }]);\n}\n\nif (msg.topic === \"greenhouse/acks\") {\n    const command = waiting[msg.payload.id];\n    if (command) {                                  // otherwise somebody else sent it\n        clearTimeout(command.timer);\n        delete waiting[msg.payload.id];\n        show(command.text, msg.payload.reason || \"accepted\");\n    }\n    return;\n}\n\n/* The STM32 does not run a number twice. Starting at the current time avoids old numbers\n * after a restart. */\nconst id = Math.max(Math.floor(Date.now() / 1000), (context.get(\"id\") || 0) + 1);\ncontext.set(\"id\", id);\n\nconst text = msg.topic + \" \" + Object.values(msg.payload).join(\" \");\nconst timer = setTimeout(() => show(text, \"no reply, it may still run\"), 3000);\nwaiting[id] = { text, timer };\ncontext.set(\"waiting\", waiting);\n\nreturn [{ topic: `greenhouse/commands/${msg.topic}/set`, payload: { id, ...msg.payload } }, null];",
         "outputs": 2,
         "timeout": 0,
         "noerr": 0,
@@ -1823,7 +1789,8 @@
                 "cmd_out"
             ],
             [
-                "cmd_answers"
+                "cmd_answers",
+                "cmd_to_real"
             ]
         ]
     },
@@ -1915,11 +1882,28 @@
         ]
     },
     {
+        "id": "set_connected",
+        "type": "ui-control",
+        "z": "tab_settings",
+        "name": "page connected again",
+        "ui": "config_ui",
+        "events": "connect",
+        "outputs": 1,
+        "inputMode": "payload",
+        "x": 170,
+        "y": 240,
+        "wires": [
+            [
+                "set_logic"
+            ]
+        ]
+    },
+    {
         "id": "set_logic",
         "type": "function",
         "z": "tab_settings",
         "name": "only what changed",
-        "func": "/* Knows the STM32's settings and sends only what the form changed.\n *\n *   in:   a setting   topic = greenhouse/config/<name>\n *         the form    topic = save\n *         an event    topic = $pageview: somebody opened the dashboard\n *   out:  1 = commands, 2 = the form's content\n */\nconst known = context.get(\"known\") || {};           // name -> value on the STM32\n\n/* The STM32 counts minutes after midnight, the form uses \"06:30\". */\nconst isTime = (name) => name === \"light_on\" || name === \"light_off\";\nconst toForm = (name, value) => !isTime(name) ? value\n    : new Date(value * 60000).toISOString().slice(11, 16);\nconst fromForm = (name, value) => !isTime(name) ? Number(value)\n    : Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));\n\n/* Changes only these fields, because somebody may be typing in another one. */\nfunction show(names, client) {                      // without a client: on every open page\n    const payload = {};\n    for (const name of names) {\n        payload[name] = toForm(name, known[name]);\n    }\n    node.send([null, { payload, _client: client }]);\n}\n\nif (msg.topic === \"$pageview\") {\n    show(Object.keys(known), msg._client);\n    return;\n}\nif (msg.topic.startsWith(\"greenhouse/config/\")) {\n    const { name, value } = msg.payload;\n    if (known[name] !== value) {\n        known[name] = value;\n        context.set(\"known\", known);\n        show([name]);\n    }\n    return;\n}\nif (msg.topic !== \"save\") {\n    return;\n}\n\nconst changes = [];\nfor (const name in known) {\n    const value = fromForm(name, msg.payload[name]);\n    if (value !== known[name]) {\n        changes.push({ name, value });\n    }\n}\n\n/* These must stay above another setting, such as soil_wet above soil_dry. So that every step\n * is valid: first the ones that rise, then all others, then the ones that fall. */\nconst upper = [\"soil_wet\", \"fan_full_temp\", \"pump_daily_s\"];\nconst turn = (c) => !upper.includes(c.name) ? 1 : c.value > known[c.name] ? 0 : 2;\nchanges.sort((a, b) => turn(a) - turn(b));\n\n/* By then the STM32 has answered, and a rejected value gives way to the real one. */\nsetTimeout(() => show(changes.map((c) => c.name)), 4000);\nreturn [changes.map((payload) => ({ topic: \"config\", payload })), null];",
+        "func": "/* Knows the STM32's settings and sends only what the form changed.\n *\n *   in:   a setting   topic = greenhouse/config/<name>\n *         the form    topic = save\n *         an event    a page was opened or has connected again\n *   out:  1 = commands, 2 = the form's content\n */\nconst known = context.get(\"known\") || {};           // name -> value on the STM32\n\n/* The STM32 counts minutes after midnight, the form uses \"06:30\". */\nconst isTime = (name) => name === \"light_on\" || name === \"light_off\";\nconst toForm = (name, value) => !isTime(name) ? value\n    : new Date(value * 60000).toISOString().slice(11, 16);\nconst fromForm = (name, value) => !isTime(name) ? Number(value)\n    : Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));\n\n/* Changes only these fields, because somebody may be typing in another one. */\nfunction show(names, client) {                      // without a client: on every open page\n    const payload = {};\n    for (const name of names) {\n        payload[name] = toForm(name, known[name]);\n    }\n    node.send([null, { payload, _client: client }]);\n}\n\nif (msg.topic === \"$pageview\" || msg.payload === \"connect\") {\n    show(Object.keys(known), msg._client);\n    return;\n}\nif (msg.topic?.startsWith(\"greenhouse/config/\")) {\n    const { name, value } = msg.payload;\n    if (known[name] !== value) {\n        known[name] = value;\n        context.set(\"known\", known);\n        show([name]);\n    }\n    return;\n}\nif (msg.topic !== \"save\") {\n    return;\n}\n\nconst changes = [];\nfor (const name in known) {\n    const value = fromForm(name, msg.payload[name]);\n    if (value !== known[name]) {\n        changes.push({ name, value });\n    }\n}\n\n/* These must stay above another setting, such as soil_wet above soil_dry. So that every step\n * is valid: first the ones that rise, then all others, then the ones that fall. */\nconst upper = [\"soil_wet\", \"fan_full_temp\", \"pump_daily_s\"];\nconst turn = (c) => !upper.includes(c.name) ? 1 : c.value > known[c.name] ? 0 : 2;\nchanges.sort((a, b) => turn(a) - turn(b));\n\n/* By then the STM32 has answered. Fields with a rejected value show the real one again. */\nsetTimeout(() => {\n    show(changes.filter((c) => known[c.name] !== c.value).map((c) => c.name));\n}, 4000);\nreturn [changes.map((payload) => ({ topic: \"config\", payload })), null];",
         "outputs": 2,
         "timeout": 0,
         "noerr": 0,

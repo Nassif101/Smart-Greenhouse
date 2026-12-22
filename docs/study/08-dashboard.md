@@ -22,8 +22,10 @@ The dashboard shows what the STM32 reports, and sends commands. It decides nothi
 - **Wanted and real are two things.** "accepted" means that the STM32 took the command. "Running now" shows what the output does.
 - **"No reply" does not mean "not done".** The command or the answer may be lost, or late. So the text says "it may still run".
 - **The order of two settings matters.** The STM32 checks every setting on its own, and dry must stay 5 below wet. To go from 35/55 to 60/80, wet must go first. To go back, dry must go first. The node *only what changed* sorts them.
+- **A control goes back if the command fails.** A slider shows your wish at once. After a rejection or "no reply", *what is real* moves it to the value that the STM32 last reported.
 - **The controls are off outside manual mode.** That only helps the person who clicks. The STM32 checks every command itself.
 - **The simulator uses the real rules.** It compiles the STM32's `App/` files and the ESP32's `bridge.c`. Only the soil, air and light are invented. So you can watch the watering rules before you own a pump.
+- **A chart has no gaps.** While a sensor has failed, nothing is drawn, and later a straight line joins the two ends.
 
 ## In the documentation
 
@@ -31,4 +33,4 @@ Node-RED: "Creating your first flow", "Writing Functions", "Context". FlowFuse D
 
 ## Try it
 
-Start the simulator. In the dashboard, set "Pause between pulses" to 60 and "Water when the soil is below" to 50. What does the pump do in the next three minutes? Compare it with `watering.c`. Then set "Most pump time per day" to 7 and watch the faults.
+Restart the simulator. Within two minutes, set "Pause between pulses" to 60 and "Water when the soil is below" to 50. What does the pump do in the next three minutes? Then set "Most pump time per day" to 7 and watch the faults. Why would the pump do nothing if you had waited longer than two minutes? The answer is in `watering_stop` in `watering.c`.
