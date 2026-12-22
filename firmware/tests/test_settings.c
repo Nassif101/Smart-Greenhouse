@@ -37,7 +37,8 @@ int main(void)
         CHECK(settings_set(&s, settings_name(i), settings_get(&s, i)) == NULL);
     }
 
-    /* In these four, the other setting of the pair sets one of the limits. */
+    /* In these, another setting sets one of the limits. */
+    check_limits("pump_daily_s", 7, 600);       /* more than three pulses of 2 s */
     check_limits("soil_dry", 0, 50);
     check_limits("soil_wet", 40, 100);
     check_limits("fan_on_temp", 10, 31);
@@ -50,16 +51,19 @@ int main(void)
     CHECK(settings_set(&s, "fan_full_temp", 45) == NULL && settings_set(&s, "fan_on_temp", 44) == NULL);
     CHECK(settings_set(&s, "fan_on_temp", 10) == NULL && settings_set(&s, "fan_full_temp", 11) == NULL);
 
+    settings_defaults(&s);
+    CHECK(settings_set(&s, "pulse_s", 1) == NULL && settings_set(&s, "pump_daily_s", 5) == NULL);
+    CHECK_STR(settings_set(&s, "pulse_s", 2), "out_of_range");
+
     check_limits("soil_raw_dry", 0, 65535);
     check_limits("soil_raw_wet", 0, 65535);
     check_limits("pulse_s", 1, 10);
     check_limits("soak_s", 60, 3600);
-    check_limits("pump_daily_s", 5, 600);
     check_limits("light_on", 0, 1439);
     check_limits("light_off", 0, 1439);
     check_limits("light_target", 0, 50000);
     check_limits("light_fallback", 0, 100);
-    check_limits("fan_min", 0, 100);
+    check_limits("fan_min", 20, 100);
     check_limits("humidity_max", 30, 100);
 
     /* Settings read from flash are checked as a whole. */

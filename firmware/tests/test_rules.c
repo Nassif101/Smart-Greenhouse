@@ -125,7 +125,8 @@ static void test_cooling(void)
     CHECK_NEAR(cooling_auto(&c, &s, 29, 50), 65, 0.1f);
     CHECK(cooling_auto(&c, &s, 40, 50) == 100);
     CHECK_NEAR(cooling_auto(&c, &s, 25.5f, 50), 30, 0.1f);  /* stays on until 1 C below */
-    CHECK(cooling_auto(&c, &s, 24.9f, 50) == 0);
+    CHECK_NEAR(cooling_auto(&c, &s, 25.1f, 50), 30, 0.1f);
+    CHECK(cooling_auto(&c, &s, 25, 50) == 0);
     CHECK(cooling_auto(&c, &s, 25.5f, 50) == 0);            /* and off until fan_on_temp */
 
     CHECK(cooling_auto(&c, &s, 20, 80) == 0);
@@ -147,6 +148,36 @@ static void test_cooling(void)
     CHECK(cooling_kick(&c, 0, STEP_MS) == 0 && cooling_kick(&c, 30, STEP_MS) == 100);
 }
 
+/* Other settings and another step length: no number may be built into the code. */
+static void test_other_values(void)
+{
+    settings_t other = s;
+    other.pulse_s = 4;
+    other.soak_s = 120;
+    other.light_fallback = 20;
+
+    int on_ms = 0;
+    w = (watering_t){0};
+    for (int t = 0; t < 4000 + 120000; t += 100) {
+        on_ms += watering_step(&w, &other, 30, true, 100) ? 100 : 0;
+    }
+    CHECK(on_ms == 4000);
+    CHECK(watering_step(&w, &other, 30, true, 100));        /* the next pulse */
+
+    CHECK_NEAR(lighting_auto(50, &other, false, 0, 1000), 49, 0.01f);
+    float pct = 50;
+    for (int t = 0; t < 1000; t += STEP_MS) {
+        pct = lighting_auto(pct, &s, true, 0, STEP_MS);
+    }
+    CHECK_NEAR(pct, 51, 0.01f);
+
+    cooling_t c = {0};
+    for (int t = 0; t < 1000; t += 100) {
+        CHECK(cooling_kick(&c, 30, 100) == 100);
+    }
+    CHECK(cooling_kick(&c, 30, 100) == 30);
+}
+
 int main(void)
 {
     settings_defaults(&s);
@@ -155,5 +186,6 @@ int main(void)
     test_watering_interrupted();
     test_lighting();
     test_cooling();
+    test_other_values();
     TEST_END();
 }

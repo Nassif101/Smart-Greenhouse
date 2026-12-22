@@ -11,6 +11,7 @@
 #include <stdint.h>
 
 #define SETTING_COUNT 15
+#define CHECK_PULSES  3     /* watering checks its effect after this many pulses */
 
 typedef struct {
     int32_t soil_dry;         /* %, start watering below this */
@@ -19,7 +20,7 @@ typedef struct {
     int32_t soil_raw_wet;     /* ADC value in wet soil, 0 = not calibrated */
     int32_t pulse_s;          /* length of one watering pulse */
     int32_t soak_s;           /* wait after a pulse, so the water can spread */
-    int32_t pump_daily_s;     /* most pump time per day */
+    int32_t pump_daily_s;     /* most pump time per day, more than CHECK_PULSES pulses */
     int32_t light_on;         /* minutes after midnight */
     int32_t light_off;
     int32_t light_target;     /* lux */

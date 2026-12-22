@@ -32,7 +32,7 @@ static const setting_info_t table[] = {
     SETTING(light_fallback,      70,    0,   100),
     SETTING(fan_on_temp,         26,   10,    45),
     SETTING(fan_full_temp,       32,   10,    45),
-    SETTING(fan_min,             30,    0,   100),
+    SETTING(fan_min,             30,   20,   100),
     SETTING(humidity_max,        80,   30,   100),
 };
 
@@ -70,9 +70,13 @@ bool settings_valid(const settings_t *s)
             return false;
         }
     }
-    /* The first gap stops the pump from starting again at once. The second keeps
-     * cooling.c, which divides by it, from dividing by zero. */
-    return s->soil_dry + 5 <= s->soil_wet && s->fan_on_temp + 1 <= s->fan_full_temp;
+    /* 1. The gap stops the pump from starting again at once.
+     * 2. cooling.c divides by this gap, so it must not be zero.
+     * 3. If the daily limit ended every third pulse, watering could never check
+     *    whether it has any effect. */
+    return s->soil_dry + 5 <= s->soil_wet &&
+           s->fan_on_temp + 1 <= s->fan_full_temp &&
+           s->pump_daily_s > CHECK_PULSES * s->pulse_s;
 }
 
 const char *settings_set(settings_t *s, const char *name, int32_t value)

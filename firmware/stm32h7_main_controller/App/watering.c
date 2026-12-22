@@ -3,8 +3,7 @@
  */
 #include "watering.h"
 
-#define CHECK_PULSES  3         /* after this many pulses ... */
-#define MIN_GAIN_PCT  2.0f      /* ... the soil must be at least this much wetter */
+#define MIN_GAIN_PCT  2.0f      /* the soil must be this much wetter after CHECK_PULSES */
 
 void watering_stop(watering_t *w, const settings_t *s)
 {

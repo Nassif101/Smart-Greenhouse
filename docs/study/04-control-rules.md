@@ -18,9 +18,9 @@ These files decide when to water, how bright the lights are and how fast the fan
 - **Time is passed in.** No function reads a clock. A test can run an hour of greenhouse time in a few milliseconds.
 - **Every switch has two limits.** Watering starts at 35 % and stops at 55 %. The fan starts at 26 °C and stops at 25 °C. With one limit, a small wobble in the reading would switch the pump or fan on and off all the time. This is called hysteresis.
 - **State is in a structure.** `watering_t` holds everything that watering remembers. The functions have no hidden variables, so each test starts from a clean one.
-- **Watering checks itself.** If three pulses add less than 2 points, the tank, hose or sensor has a problem. It stops instead of pumping on.
-- **The lights change slowly.** The light sensor also sees our own lights. Fast changes would overshoot and flicker.
+- **Watering checks itself.** If three pulses add less than 2 points, the tank, hose or sensor has a problem. It stops instead of pumping on. A pulse that you cut short counts as well.
+- **The lights change slowly.** The light sensor also sees our own lights. Fast changes would overshoot and flicker. With strong lamps and a very low `light_target`, you may still see the brightness move up and down by 1 or 2 %.
 
 ## Try it
 
-In `watering.c`, change `CHECK_PULSES` from 3 to 2. Before you run the Mac tests, write down which checks in `test_rules.c` will fail and why. Then change it back.
+In `settings.h`, change `CHECK_PULSES` from 3 to 2. Before you run the Mac tests, write down which checks in `test_rules.c` will fail and why. Then change it back.

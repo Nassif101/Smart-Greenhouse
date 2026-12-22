@@ -195,12 +195,12 @@ All of these can be changed from the dashboard. The STM32 checks the range, save
 | `soil_dry` / `soil_wet` | 35 / 55 % | 0-100, dry at least 5 below wet |
 | `soil_raw_dry` / `soil_raw_wet` | set by calibration | raw ADC values |
 | `pulse_s` / `soak_s` | 2 / 600 s | 1-10 / 60-3600 |
-| `pump_daily_s` | 60 s | 5-600 |
+| `pump_daily_s` | 60 s | 5-600, more than three times `pulse_s` |
 | `light_on` / `light_off` | 06:00 / 22:00 | minutes after midnight |
 | `light_target` | 8000 lux | 0-50000 |
 | `light_fallback` | 70 % | 0-100 |
 | `fan_on_temp` / `fan_full_temp` | 26 / 32 °C | 10-45, on at least 1 below full |
-| `fan_min` | 30 % | 0-100 |
+| `fan_min` | 30 % | 20-100 |
 | `humidity_max` | 80 % | 30-100 |
 
 These defaults are starting points. The pump in the parts list is large for a 40 × 40 cm box, so measure its flow before setting pulse times. Until the soil sensor is calibrated, `soil_sensor_failed` stays active and automatic watering does not run.
