@@ -6,8 +6,9 @@
 
 #include <stdbool.h>
 
-/* Once started, it cannot be stopped. Call watchdog_feed at least every 2 s. It
- * pauses while a debugger holds the CPU. */
+/* Restarts the STM32 about 2 s after the last watchdog_feed. Its clock is not exact, so
+ * feed it at least once per second. Once started, it cannot be stopped. It pauses while
+ * a debugger holds the CPU. */
 void watchdog_start(void);
 void watchdog_feed(void);
 

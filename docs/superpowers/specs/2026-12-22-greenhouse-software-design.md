@@ -188,7 +188,7 @@ The float switch is wired so that a cut wire reads as low water.
 
 ### Settings
 
-All of these can be changed from the dashboard. The STM32 checks the range, saves the value in the last 128 KB sector of its flash with a checksum, and reports it back. Each save uses the next free part of the sector, so a power cut during a save leaves the previous settings intact. The linker file is changed so that code cannot use that sector.
+All of these can be changed from the dashboard. The STM32 checks the range, saves the value in the last 128 KB sector of its flash with a checksum, and reports it back. Each save uses the next free part of the sector, so a power cut during a save leaves the previous settings intact. The exception is the one save in 1024 that has to erase the sector first, which takes one to two seconds. The linker file is changed so that code cannot use that sector.
 
 | Setting | Default | Range |
 |---|---:|---|
@@ -209,7 +209,7 @@ The manual run limits, the 3 A limit and the 37 and 40 °C limits are constants 
 
 ## Messages
 
-Each message is one JSON object on one line, at most 256 characters. A longer or invalid line is discarded up to its end and never partly executed.
+Each message is one JSON object on one line, at most 256 characters. A longer or invalid line is discarded up to its end and never partly executed. When the receiver notices a lost or damaged character, it cuts the line there, so that both pieces are invalid. Damage that the UART does not notice stays possible, because the link has no checksum.
 
 ### STM32 to ESP32
 

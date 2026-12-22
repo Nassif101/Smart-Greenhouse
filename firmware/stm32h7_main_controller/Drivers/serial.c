@@ -34,6 +34,8 @@
 #define RX_SIZE     512U            /* powers of 2, so that "% SIZE" is fast */
 #define TX_SIZE     4096U
 
+#define RX_ERRORS   (USART_ISR_ORE | USART_ISR_NE | USART_ISR_FE)   /* overrun, noise, framing */
+
 static volatile char rx[RX_SIZE], tx[TX_SIZE];
 static volatile uint32_t rx_in, rx_out, tx_in, tx_out;
 
@@ -65,23 +67,34 @@ void serial_init(void)
     NVIC_EnableIRQ(UART_IRQ);
 }
 
-/* Runs for every received character, and whenever the transmitter can take one. */
+/* Runs for every received character, and whenever the transmitter can take one.
+ *
+ * If a digit is lost, 600 becomes 60, and the line is still valid JSON. So when a
+ * character is lost or damaged, a newline takes the place of the next one stored. That
+ * cuts the line into two pieces, and neither of them is valid. */
 void UART_IRQ_HANDLER(void)
 {
-    /* Overrun, noise, framing and parity errors. The character is lost or wrong, and
-     * then its whole line fails as JSON. The flags must be cleared to go on. */
-    UART->ICR = USART_ICR_ORECF | USART_ICR_NECF | USART_ICR_FECF | USART_ICR_PECF;
+    static bool damaged = false;
+    uint32_t status = UART->ISR;
 
-    if ((UART->ISR & USART_ISR_RXNE_RXFNE) != 0U) {
+    if ((status & RX_ERRORS) != 0U) {
+        UART->ICR = status & RX_ERRORS; /* each clear bit has the place of its error flag */
+        damaged = true;
+    }
+
+    if ((status & USART_ISR_RXNE_RXFNE) != 0U) {
         char ch = (char)UART->RDR;
         uint32_t next = (rx_in + 1U) % RX_SIZE;
-        if (next != rx_out) {           /* full: drop the character */
-            rx[rx_in] = ch;
+        if (next == rx_out) {
+            damaged = true;             /* full: this character is lost */
+        } else {
+            rx[rx_in] = damaged ? '\n' : ch;
             rx_in = next;
+            damaged = false;
         }
     }
 
-    if ((UART->CR1 & USART_CR1_TXEIE_TXFNFIE) != 0U && (UART->ISR & USART_ISR_TXE_TXFNF) != 0U) {
+    if ((UART->CR1 & USART_CR1_TXEIE_TXFNFIE) != 0U && (status & USART_ISR_TXE_TXFNF) != 0U) {
         if (tx_out != tx_in) {
             UART->TDR = (uint8_t)tx[tx_out];
             tx_out = (tx_out + 1U) % TX_SIZE;

@@ -5,9 +5,12 @@
  *
  *     word 0: magic   1: size   2: checksum   3 ...: data
  *
- * Flash can only be erased 128 KB at a time, which takes up to 2 s. So each save
+ * Flash can only be erased 128 KB at a time, which takes up to 2.2 s. So each save
  * goes into the next free slot of the last flash sector, and the newest good slot
  * counts. If the power fails during a save, the slot before it is still there.
+ *
+ * The exception is the save that finds all 1024 slots used and must erase them first.
+ * If the power fails during that second or two, the data is lost.
  */
 #ifndef STORAGE_H
 #define STORAGE_H
@@ -24,12 +27,12 @@
 
 typedef enum {
     STORAGE_OK,
-    STORAGE_EMPTY,      /* nothing was ever saved */
+    STORAGE_EMPTY,      /* no record at all */
     STORAGE_BAD         /* there is something, but no good record of this size */
 } storage_result_t;
 
 /* Flash. Call storage_load once before the first save. A save takes about 1 ms, and
- * up to 2 s once every 1024 saves. */
+ * up to 2.2 s once every 1024 saves. The watchdog must be fed elsewhere meanwhile. */
 storage_result_t storage_load(void *data, size_t size);
 bool storage_save(const void *data, size_t size);
 

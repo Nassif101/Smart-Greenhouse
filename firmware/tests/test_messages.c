@@ -197,6 +197,17 @@ static void test_lines(void)
     line[256] = 'x';
     line[257] = '\n';
     CHECK(feed(line, 258) == LINE_TOO_LONG);
+
+    /* serial.c puts a newline where a character was lost. Wherever that is, neither piece
+     * may count as a command. */
+    const char *whole = "{\"type\":\"command\",\"id\":59,\"target\":\"config\",\"name\":\"soak_s\",\"value\":600}";
+    CHECK_STR(parse(whole), NULL);
+    for (size_t cut = 0; cut < strlen(whole); cut++) {
+        snprintf(line, sizeof line, "%s", whole);
+        line[cut] = '\0';
+        CHECK(parse(line) != NULL);
+        CHECK(parse(line + cut + 1) != NULL);
+    }
 }
 
 static void test_ack(void)

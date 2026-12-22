@@ -19,14 +19,15 @@ Receiving works the other way round: interrupt → `rx` buffer → `serial_read`
 ## Things to notice
 
 - **Two kinds of memory.** Backup registers lose their content when the power goes, but can be written as often as you like. Flash keeps its content, but each place can be written only once before the whole 128 KB sector must be erased.
-- **A save never overwrites the last one.** Each save uses the next free slot of 128 bytes. If the power fails in the middle, the slot before it is still good. An erase is needed only after 1024 saves.
+- **A save never overwrites the last one.** Each save uses the next free slot of 128 bytes. If the power fails in the middle, the slot before it is still good. Only after 1024 saves must the sector be erased. That takes one to two seconds, and a power cut in just that moment loses the settings.
 - **A checksum decides what is true.** `storage_unpack` accepts a record only if magic number, size and CRC-32 fit. Half a record never does.
+- **A damaged line must not look valid.** If the 0 at the end of 600 gets lost, 60 is still a valid number. So the interrupt cuts a line in two wherever a character was lost or damaged.
 - **One side per position.** In a ring buffer, only the writer changes `in` and only the reader changes `out`. That is why no lock is needed.
 - **Why did it start?** The chip remembers the cause of a reset in `RCC->RSR`. `watchdog_unexpected_reset` turns those flags into one answer.
 
 ## In the reference manual (RM0433)
 
-"Embedded flash memory": single write sequence, sector erase sequence, error correction code error. "Reset and clock control": reset source identification. "Independent watchdog". "USART": the `ISR` and `CR1` registers.
+"Embedded flash memory": single write sequence, sector erase sequence, error correction code error. "RTC": backup registers. "Reset and clock control": reset source identification. "Independent watchdog". "USART": the `ISR` and `CR1` registers.
 
 ## Try it
 

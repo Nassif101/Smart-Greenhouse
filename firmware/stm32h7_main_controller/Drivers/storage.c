@@ -50,7 +50,7 @@ static void wait_for_flash(void)
     }
 }
 
-/* RM0433, "Flash sector erase sequence". Up to 2 s. */
+/* RM0433, "Flash sector erase sequence". About 1.1 s, at most 2.2 s (datasheet). */
 static void erase_sector(void)
 {
     FLASH->CR2 = FLASH_CR_PSIZE_1 | FLASH_CR_SER | (SECTOR_NUMBER << FLASH_CR_SNB_Pos);
@@ -65,6 +65,7 @@ static void write_slot(int slot, const uint32_t words[STORAGE_SLOT_WORDS])
     volatile uint32_t *flash = slot_address(slot);
 
     FLASH->CR2 = FLASH_CR_PSIZE_1 | FLASH_CR_PG;    /* PSIZE: 32 bits in parallel */
+    __DSB();                            /* PG must be on before the first word arrives */
     for (uint32_t i = 0U; i < STORAGE_SLOT_WORDS; i++) {
         flash[i] = words[i];
         if (i % 8U == 7U) {
@@ -111,10 +112,10 @@ bool storage_save(const void *data, size_t size)
         FLASH->KEYR2 = 0x45670123U;     /* RM0433, "FLASH configuration protection" */
         FLASH->KEYR2 = 0xCDEF89ABU;
     }
-    FLASH->CCR2 = FLASH->SR2;           /* each clear bit has the place of its error flag */
 
     /* If a slot turns out to be damaged, try the one after it. */
     for (int attempt = 0; attempt < 3 && !ok; attempt++) {
+        FLASH->CCR2 = FLASH->SR2;       /* each clear bit has the place of its error flag */
         if (next_slot == SLOT_COUNT) {
             erase_sector();
             next_slot = 0;

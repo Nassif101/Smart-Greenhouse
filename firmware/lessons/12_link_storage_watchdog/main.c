@@ -10,13 +10,17 @@
  *
  * Keys:
  *   s  save the counter to flash
+ *   r  save it 1000 times in a row, which takes a few seconds
  *   h  hang, so that the watchdog restarts the STM32 after 2 s
  *   l  send a line on the ESP32 link and print what comes back
  *
  * Try:
  *   Press the reset button, then pull the USB plug. Compare the two counters.
- *   Pull the plug right after pressing s, about ten times. It must always start again,
- *   with the old or the new number.
+ *   Press h twice in a row, then the reset button. The last reset must be UNEXPECTED,
+ *   UNEXPECTED, normal.
+ *   Pull the plug while r is running, about ten times. It must always start again with
+ *   one of the last two numbers. Only if you hit the erase, which happens once every 1024
+ *   saves and takes a second, may the number be gone.
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -27,6 +31,15 @@
 #include "serial.h"
 #include "storage.h"
 #include "watchdog.h"
+
+static void save_next(uint32_t *saves)
+{
+    (*saves)++;
+    uint32_t start = board_millis();
+    bool ok = storage_save(saves, sizeof *saves);
+    printf("Save %lu: %s, %lu ms\n", (unsigned long)*saves, ok ? "ok" : "FAILED",
+           (unsigned long)(board_millis() - start));
+}
 
 int main(void)
 {
@@ -61,11 +74,12 @@ int main(void)
             continue;
         }
         if (ch == 's') {
-            saves++;
-            uint32_t start = board_millis();
-            bool ok = storage_save(&saves, sizeof saves);
-            printf("Save %lu: %s, %lu ms\n", (unsigned long)saves, ok ? "ok" : "FAILED",
-                   (unsigned long)(board_millis() - start));
+            save_next(&saves);
+        } else if (ch == 'r') {
+            for (int i = 0; i < 1000; i++) {
+                watchdog_feed();
+                save_next(&saves);
+            }
         } else if (ch == 'h') {
             printf("Hanging. Goodbye.\n");
             for (;;) {
