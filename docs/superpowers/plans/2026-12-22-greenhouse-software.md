@@ -475,28 +475,28 @@ bool serial_write_line(const char *line);    /* adds the newline; false if the w
 
 typedef enum { STORAGE_OK, STORAGE_EMPTY, STORAGE_BAD } storage_result_t;
 storage_result_t storage_load(void *data, size_t size);
-bool storage_save(const void *data, size_t size);          /* up to 2 s; call only from the link task */
+bool storage_save(const void *data, size_t size);          /* call storage_load once first; up to 2 s when the sector is full; link task only */
 bool storage_backup_load(void *data, size_t size);         /* false after a power cut; at most 40 bytes */
 void storage_backup_save(const void *data, size_t size);
 static inline uint32_t storage_checksum(const void *data, size_t size);   /* CRC-32 */
 
 void watchdog_start(void);                   /* 2 s; pauses while a debugger holds the CPU */
 void watchdog_feed(void);
-bool watchdog_unexpected_reset(void);        /* watchdog or supply dip; reads the flags once, then clears them */
+bool watchdog_unexpected_reset(bool backup_ok);   /* watchdog or supply dip; reads the flags once, then clears them */
 ```
 
 - [ ] **Step 1: Write `test_storage.c`:** `CHECK(storage_checksum("123456789", 9) == 0xCBF43926u);` and that changing one byte changes the result.
 - [ ] **Step 2: Run the Mac tests.** Expected: build fails, `storage.h` not found.
 - [ ] **Step 3: Write `serial.c`:** receive and transmit interrupts with ring buffers of 512 and 4096 bytes, interrupt priority 6, receive errors cleared.
 - [ ] **Step 4: Write `storage.c`.**
-  - Settings record at `0x081E0000` (bank 2, sector 7): magic, size, data, checksum, written in 32-byte flash words. An all-`0xFF` magic means `STORAGE_EMPTY`.
+  - Settings records from `0x081E0000` (bank 2, sector 7): 1024 slots of 128 bytes, each with magic, size, checksum and data. A save uses the next free slot; the sector is erased only when all are used. The newest good slot counts. No used slot means `STORAGE_EMPTY`.
   - A power cut during a write can leave a flash word that causes a bus fault when read. Read the record with `FAULTMASK` set and `SCB_CCR_BFHFNMIGN` on, then return `STORAGE_BAD` if the double-error flag for bank 2 is set.
   - Backup data goes in `RTC->BKP0R` onwards, with a magic word and checksum.
-- [ ] **Step 5: Write `watchdog.c`:** IWDG1, prescaler 16, reload 3999. Unexpected means the watchdog flag, or the brown-out flag without the power-on flag, in `RCC->RSR`.
+- [ ] **Step 5: Write `watchdog.c`:** IWDG1, prescaler 16, reload 3999. Unexpected means the watchdog flag, the brown-out flag without the power-on flag, or a power-on with good backup registers (a short supply dip), in `RCC->RSR`.
 - [ ] **Step 6: Run the Mac tests and build the STM32 project.** Expected: tests pass and FLASH size shows 1920 KB.
-- [ ] **Step 7: Write `lesson_12_link_storage_watchdog`:** at start print the reset cause, stored counter and backup counter. Keys: `s` saves the counter, `x` writes a record with a wrong checksum, `h` hangs, `l` sends a line on USART2 and prints what comes back.
+- [ ] **Step 7: Write `lesson_12_link_storage_watchdog`:** at start print the reset cause, stored counter and backup counter. Keys: `s` saves the counter, `h` hangs, `l` sends a line on USART2 and prints what comes back.
 - [ ] **Step 8: Write the study page and commit** `add serial, storage and watchdog drivers`.
-- [ ] **Step 9 (owner):** `s` then a power cycle keeps the counter. `x` then reset prints `bad`. `h` restarts within about 2 s and reports an unexpected reset. With PD5 wired to PD6, `l` prints the same line. The backup counter survives reset but not unplugging. Cut the power about ten times right after pressing `s`: it always starts again.
+- [ ] **Step 9 (owner):** `s` then a power cycle keeps the counter. `h` restarts within about 2 s and reports an unexpected reset. With PD5 wired to PD6, `l` prints the same line. The backup counter survives reset but not unplugging. Cut the power about ten times right after pressing `s`: it always starts again.
 
 ### Task 9: Full STM32 program
 
