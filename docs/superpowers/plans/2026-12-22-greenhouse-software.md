@@ -511,10 +511,10 @@ bool watchdog_unexpected_reset(bool backup_ok);   /* watchdog or supply dip; rea
 
 - [ ] **Step 1: Write `main.c`.**
   - Start-up: outputs off first, then clock, reset cause, settings, backup, `control_init`, tasks, watchdog. Debug log prints the result, and `pump current check: off` when it is not fitted.
-  - `control` task, priority 3, 20 ms: drain the command queue into `control_command` and push each answer to the ack queue; read the switch, pump current and, once per second, soil; step; set outputs; copy the report under a mutex; save the backup once per second and whenever the pump switches; feed the watchdog if both other tasks reported in within 5 s.
+  - `control` task, priority 3, 20 ms: drain the command queue into `control_command` and push each answer to the answers queue; read the switch, pump current and, once per second, soil; step; save the backup; set outputs; put the report into a queue with one place (`xQueueOverwrite`); feed the watchdog if both other tasks reported in within 5 s.
   - `sensors` task, priority 2, 1 s: SHT41 and VEML7700, and the age of the last good reading.
-  - `link` task, priority 2, 20 ms: read characters, parse, queue commands; send acks, changes, sensors every 5 s and heartbeat every 2 s; save settings when they differ from the stored copy. If the command queue is full, answer `controller_busy`.
-  - The stack overflow, malloc and hard fault handlers call `outputs_all_off()` and wait for the watchdog.
+  - `link` task, priority 2, 20 ms: read characters, parse, queue commands; send acks, changes, sensors every 5 s and heartbeat every 2 s; save settings when they differ from the stored copy and have not changed for 3 s. If the command queue is full, answer `controller_busy`.
+  - The stack overflow, malloc, assert and hard fault handlers call `outputs_all_off()` and wait for the watchdog.
 - [ ] **Step 2: Build with defaults, then with `-DLINK_ON_USB=ON -DPUMP_CURRENT_FITTED=ON`** in a second build folder. Expected: both build without warnings, and all lessons still build.
 - [ ] **Step 3: Run the Mac tests.** Expected: all pass.
 - [ ] **Step 4: Check that `App/` is hardware-free.** Run `grep -rnE '#include.*(stm32|FreeRTOS|task\.h|board_)' firmware/stm32h7_main_controller/App`. Expected: no output.

@@ -96,7 +96,7 @@ Three FreeRTOS tasks:
 | sensors | 1 s | Read SHT41 and VEML7700, and store the latest values and their age |
 | link | 20 ms | Receive commands, send messages, save settings |
 
-- Only the control task changes outputs. Commands and acknowledgements pass between tasks through two queues.
+- Only the control task changes outputs. All data passes between tasks through queues: commands, answers, sensor readings and reports.
 - The control task feeds the watchdog only if the other two tasks have reported in within the last 5 s. The watchdog timeout is 2 s.
 - HAL and FreeRTOS both want the SysTick timer. FreeRTOS keeps it, and HAL's time functions are overridden to use the FreeRTOS tick. All HAL calls have a timeout.
 - The debug serial port over USB stays available for logs. A build option also moves the JSON link onto it, so commands can be typed from a Mac without the ESP32.
@@ -139,7 +139,7 @@ Mode rules:
 
 ### What survives a restart
 
-The STM32's backup registers keep their content through a reset, but not through a full power cut. Once per second they store: a pressed stop, latched faults, pump seconds used, time left in the 24-hour window and in the current soak, and the unexpected-reset count.
+The STM32's backup registers keep their content through a reset, but not through a full power cut. After every control step, and before the outputs change, they store: a pressed stop, latched faults, pump seconds used, time left in the 24-hour window and in the current soak, and the unexpected-reset count.
 
 Without this, a pump that pulls the supply down could reset the STM32 and start again all day, each time with a fresh daily limit. After a full power cut the system starts clean in `AUTO`, so plants are looked after when power returns.
 

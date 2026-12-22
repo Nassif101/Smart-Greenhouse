@@ -16,6 +16,14 @@ __attribute__((weak)) void vApplicationStackOverflowHook(TaskHandle_t xTask, cha
     }
 }
 
+/* Our own hook: configASSERT calls it when FreeRTOS is used in a wrong way. */
+__attribute__((weak)) void vApplicationAssertHook(void)
+{
+    taskDISABLE_INTERRUPTS();
+    for (;;) {
+    }
+}
+
 __attribute__((weak)) void vApplicationMallocFailedHook(void)
 {
     taskDISABLE_INTERRUPTS();

@@ -1,20 +1,43 @@
-# STM32H7 Main Controller Firmware
+# STM32H7 main controller
 
-Real-time greenhouse controller running FreeRTOS on the `STM32H743ZIT6` (currently targeting the `NUCLEO-H743ZI2` prototype board).
+The program that runs the greenhouse, on an STM32H743ZIT6 (for now on the NUCLEO-H743ZI2 board).
 
-## Architecture
+| Folder | Content |
+|---|---|
+| `Core/main.c` | Start-up and the three FreeRTOS tasks |
+| `App/` | Rules and messages in plain C. No hardware, so the tests run them on a Mac |
+| `Drivers/` | Everything that touches the chip. All pins are in `board_pins.h` |
 
-- `Core/main.c` — Brings up the 400 MHz clock tree, USART3 VCP, and FreeRTOS tasks (`control`, `sensors`, `comm`, `heartbeat`).
-- `App/` — Greenhouse state machine (`INIT`, `SELF_TEST`, `IDLE`, `AUTO_CONTROL`, `MANUAL_CONTROL`, `FAULT`, `SAFE_SHUTDOWN`), central `safety_manager`, and actuator managers (`watering`, `lighting`, `cooling`).
-- `Services/` — Mutex-protected JSON-lines `logger` and UART `command_parser`.
-- `Drivers/` — Peripheral and sensor drivers to be implemented in Phase 1 (SHT41, VEML7700, SEN0193 ADC, TIM PWM, RS485 Modbus RTU, IWDG).
+Study pages: [docs/study](../../docs/study). They follow the order in which the parts were built.
 
-## Quick Test on NUCLEO-H743ZI2
+State: runs in the emulator, not yet tested on hardware.
+
+## Build options
+
+| Option | Effect |
+|---|---|
+| `-DLINK_ON_USB=ON` | The JSON lines use the USB console instead of the pins for the ESP32 |
+| `-DPUMP_CURRENT_FITTED=ON` | The pump current is measured and checked |
+
+## Try it on the board, without an ESP32
 
 ```bash
 cd firmware
-cmake --build build/debug --target flash_greenhouse_main_controller
+cmake --preset debug -DLINK_ON_USB=ON
+cmake --build --preset debug --target flash_greenhouse_main_controller
 tio -b 115200 /dev/cu.usbmodem*
 ```
 
-You should see LD1 Green blinking every 2 s and JSON-lines heartbeats printed over serial. Sending `{"type":"command","target":"mode","value":"manual"}` followed by Enter switches the state machine to `MANUAL_CONTROL` and replies with an `ack`.
+Type or paste a line, then press Enter. `tio` does not show what you type.
+
+```json
+{"type":"command","id":1,"target":"mode","value":"manual"}
+{"type":"command","id":2,"target":"fan1","speed_percent":60}
+{"type":"command","id":3,"target":"pump1","state":"on","duration_s":5}
+{"type":"command","id":4,"target":"system","action":"stop"}
+{"type":"command","id":5,"target":"system","action":"clear_faults"}
+```
+
+Use a new `id` each time. A repeated one gets the old answer and does nothing.
+
+CMake remembers the options. Go back with `cmake --preset debug -DLINK_ON_USB=OFF`.

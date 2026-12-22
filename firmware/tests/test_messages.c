@@ -2,6 +2,7 @@
  * test_messages.c - Lines from the ESP32 become commands, reports become lines.
  */
 #include "messages.h"
+#include "serial.h"
 #include "test.h"
 
 static command_t c;
@@ -381,8 +382,39 @@ static void test_changes(void)
     fail_after = 1000;
 }
 
+static size_t sent_bytes;
+
+static bool count_bytes(const char *line)
+{
+    sent_bytes += strlen(line) + 1;
+    return true;
+}
+
+/* The link task starts a full report only when the buffer is empty. Then everything it
+ * can send in one pass must fit, or it would start again and again. */
+static void test_everything_fits(void)
+{
+    report_t r = {.state = "MANUAL_CONTROL", .mode = MODE_MANUAL, .faults = (1U << FAULT_COUNT) - 1U,
+                  .out = {.pump = false, .led_pct = {100, 100}, .fan_pct = 100},
+                  .in = {.air_c = -10.5f, .humidity_pct = 99.9f, .lux = 100000.0f, .soil_pct = 100,
+                         .soil_raw = 65535, .soil_ok = true},
+                  .uptime_s = UINT32_MAX};
+    settings_defaults(&r.settings);
+    CHECK(messages_changes(&r, &r, true, count_bytes));
+    CHECK(messages_sensors(&r, count_bytes));
+    CHECK(messages_heartbeat(&r, count_bytes));
+    for (int i = 0; i < 16; i++) {
+        char line[LINE_MAX_LEN + 1];
+        messages_ack(line, sizeof line, true, UINT32_MAX, "watering_ineffective");
+        count_bytes(line);
+    }
+    CHECK(sent_bytes > 1000 && sent_bytes < SERIAL_TX_SIZE);
+    printf("a full report has %zu bytes\n", sent_bytes);
+}
+
 int main(void)
 {
+    test_everything_fits();
     test_commands();
     test_bad_commands();
     test_invalid_json();

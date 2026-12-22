@@ -32,7 +32,7 @@
 
 #define BAUD_RATE   115200U
 #define RX_SIZE     512U            /* powers of 2, so that "% SIZE" is fast */
-#define TX_SIZE     4096U
+#define TX_SIZE     SERIAL_TX_SIZE
 
 #define RX_ERRORS   (USART_ISR_ORE | USART_ISR_NE | USART_ISR_FE)   /* overrun, noise, framing */
 
@@ -132,4 +132,9 @@ bool serial_write_line(const char *line)
 
     UART->CR1 |= USART_CR1_TXEIE_TXFNFIE;
     return true;
+}
+
+bool serial_idle(void)
+{
+    return tx_out == tx_in;
 }

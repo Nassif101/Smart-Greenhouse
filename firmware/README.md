@@ -4,7 +4,7 @@ This directory contains:
 
 1. **Shared bare-metal/RTOS platform (`platform/`)** — C startup code, linker script, CMSIS/HAL/LL libraries, FreeRTOS v11, and NUCLEO-H743ZI2 board helpers.
 2. **Numbered educational lessons (`lessons/`)** — progressive standalone examples from raw register blinky to HAL/LL comparison and FreeRTOS queues.
-3. **Smart Greenhouse Main Controller (`stm32h7_main_controller/`)** — the real FreeRTOS application skeleton implementing the state machine and safety architecture from `docs/requirements.md`.
+3. **Smart Greenhouse Main Controller (`stm32h7_main_controller/`)** — the program that runs the greenhouse. See its [README](stm32h7_main_controller/README.md) and the [study pages](../docs/study).
 
 ---
 
@@ -62,6 +62,27 @@ Open the serial console (115200 8N1) for UART lessons and the greenhouse control
 ```bash
 tio -b 115200 /dev/cu.usbmodem*
 ```
+
+---
+
+## The Greenhouse in the Emulator
+
+Runs the real STM32 program on the Mac, without a board. It needs [Renode](https://renode.io) in `~/Applications`. Use three terminals:
+
+```bash
+firmware/tools/emulate.sh greenhouse_main_controller   # 1: the emulator, change the world here
+tio /tmp/stm32-console                                 # 2: the USB console, shows the start
+tio /tmp/stm32-link                                    # 3: the line to the ESP32, type commands here
+```
+
+For example, paste these into terminal 3, each followed by Enter:
+
+```json
+{"type":"command","id":1,"target":"mode","value":"manual"}
+{"type":"command","id":2,"target":"pump1","state":"on","duration_s":9}
+```
+
+While the pump runs, empty the tank in terminal 1: `gpioPortE OnGPIO 4 true`. The emulator shows what the program does. It cannot show whether circuits, timing or real sensors work.
 
 ---
 

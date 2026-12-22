@@ -68,12 +68,12 @@ extern uint32_t SystemCoreClock;
     (configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY << (8 - configPRIO_BITS))
 
 /* ---- Assert ---------------------------------------------------------- */
-#define configASSERT(x)           \
-    do {                          \
-        if ((x) == 0) {           \
-            taskDISABLE_INTERRUPTS(); \
-            for (;;) {}           \
-        }                         \
+void vApplicationAssertHook(void);      /* freertos_hooks.c */
+#define configASSERT(x)               \
+    do {                              \
+        if ((x) == 0) {               \
+            vApplicationAssertHook(); \
+        }                             \
     } while (0)
 
 /* ---- Optional API Functions ------------------------------------------ */
