@@ -64,3 +64,9 @@ stm32h7_add_executable(lesson_10_analog
     INCLUDES "${CONTROLLER_DRIVERS}"
     LIBS     stm32h7_board stm32h7_time
 )
+
+stm32h7_add_executable(lesson_11_i2c_hal
+    SOURCES  11_i2c_hal/main.c "${CONTROLLER_DRIVERS}/i2c_sensors.c"
+    INCLUDES "${CONTROLLER_DRIVERS}"
+    LIBS     stm32h7_board stm32h7_hal freertos_kernel
+)

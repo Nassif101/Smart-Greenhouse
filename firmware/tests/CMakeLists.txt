@@ -23,3 +23,4 @@ endfunction()
 
 greenhouse_test(test_outputs)
 greenhouse_test(test_analog)
+greenhouse_test(test_i2c_sensors)
