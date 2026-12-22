@@ -25,3 +25,5 @@ greenhouse_test(test_outputs)
 greenhouse_test(test_analog)
 greenhouse_test(test_i2c_sensors)
 greenhouse_test(test_settings "${CONTROLLER}/App/settings.c")
+greenhouse_test(test_rules "${CONTROLLER}/App/watering.c" "${CONTROLLER}/App/lighting.c"
+                           "${CONTROLLER}/App/cooling.c" "${CONTROLLER}/App/settings.c")
