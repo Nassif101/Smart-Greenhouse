@@ -114,6 +114,10 @@ static void test_commands(void)
 
     CHECK(command("greenhouse/commands/fan1/set", "{\"note\":\"20 \xC2\xB0\"}"));   /* a degree sign */
     CHECK(first_value("note", "20 \xC2\xB0"));
+
+    /* The STM32 knows best which targets exist. */
+    CHECK(command("greenhouse/commands/Pump-1/set", "{\"id\":3}"));
+    CHECK_STR(messages_parse(line, &c), "unknown_target");
 }
 
 static void test_bad_commands(void)
@@ -158,6 +162,9 @@ static void test_reject(void)
     CHECK_STR(line, "{\"type\":\"ack\",\"id\":9,\"status\":\"rejected\",\"reason\":\"controller_offline\"}");
     messages_ack(ack, sizeof ack, true, 9, "controller_offline");
     CHECK_STR(line, ack);                                   /* same form as from the STM32 */
+    bridge_reject("{\"id\":4000000000}", 17, "invalid_json", line, sizeof line);
+    messages_ack(ack, sizeof ack, true, 4000000000U, "invalid_json");
+    CHECK_STR(line, ack);
 
     bridge_reject("on", 2, "invalid_json", line, sizeof line);
     CHECK_STR(line, "{\"type\":\"ack\",\"status\":\"rejected\",\"reason\":\"invalid_json\"}");

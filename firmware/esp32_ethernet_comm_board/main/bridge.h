@@ -22,8 +22,10 @@ typedef struct {
 /* False if the line is not a message that belongs on MQTT. */
 bool bridge_route(const char *line, route_t *r);
 
-/* The topic is greenhouse/commands/<target>/set. The payload needs no 0 at the end.
- * False if one of them is invalid, or if the line does not fit. */
+#define LINE_SIZE 257       /* the STM32 takes 256 characters, and one for the 0 at the end */
+
+/* The topic is greenhouse/commands/<target>/set. The payload needs no 0 at the end. line
+ * has LINE_SIZE characters. False if topic or payload is invalid, or the line too long. */
 bool bridge_command(const char *topic, const char *payload, size_t len, char *line, size_t size);
 
 /* The answer to a command that does not reach the STM32, in the form the STM32 uses. */

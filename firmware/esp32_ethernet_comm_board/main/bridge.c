@@ -5,8 +5,6 @@
 
 #include "json.h"
 
-#define NAME_CHARACTERS "abcdefghijklmnopqrstuvwxyz0123456789_"
-
 static const struct {
     const char *type;
     const char *topic;      /* with a "/" at the end, the message's name follows */
@@ -37,7 +35,7 @@ bool bridge_route(const char *line, route_t *r)
         }
         if (routes[i].topic[strlen(routes[i].topic) - 1] == '/' &&
             (!json_string(&j, "name", name, sizeof name) || name[0] == '\0' ||
-             name[strspn(name, NAME_CHARACTERS "/")] != '\0')) {
+             name[strspn(name, "abcdefghijklmnopqrstuvwxyz0123456789_/")] != '\0')) {
             return false;
         }
         r->qos = routes[i].qos;
@@ -57,7 +55,7 @@ bool bridge_command(const char *topic, const char *payload, size_t len, char *li
         return false;
     }
     const char *target = topic + prefix_len;
-    size_t target_len = strspn(target, NAME_CHARACTERS);
+    size_t target_len = strcspn(target, "/\"\\");     /* these would break the topic or the line */
     if (target_len == 0 || strcmp(target + target_len, "/set") != 0) {
         return false;
     }
