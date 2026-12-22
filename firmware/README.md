@@ -120,6 +120,7 @@ Dependencies in `firmware/third_party/` are pinned git submodules:
 - `cmsis_device_h7` (`v1.10.8`)
 - `stm32h7xx_hal_driver` (`v1.11.7`)
 - `freertos_kernel` (`V11.3.3`)
+- `jsmn` (`v1.1.0`)
 
 On a fresh clone, run:
 

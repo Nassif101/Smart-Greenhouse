@@ -18,10 +18,12 @@ It translates in both directions: a line from the STM32 becomes an MQTT message,
 ## Things to notice
 
 - **The first value of a key counts.** Our `type` and `target` come first in the line. So a payload that contains its own `target` cannot turn a pump command into something else.
-- **Retained messages.** The broker keeps the last state of each topic. A dashboard that connects later sees it at once. Commands must never be retained, or they would run again after every connection. `on_message` ignores those.
+- **Retained messages.** The broker keeps the last retained message of each topic. We use this for states: outputs, faults, mode and settings. A dashboard that connects later sees them at once. Commands must never be retained, or they would run again after every connection. `on_message` ignores those.
 - **The last will.** When it connects, the ESP32 leaves a message with the broker: "offline". The broker publishes it if the ESP32 disappears without saying goodbye.
 - **QoS 0 on purpose.** QoS 1 sounds safer, because the client repeats unconfirmed messages. But it also repeats them after a new connection. An old "pump on" could then arrive after the new "pump off".
 - **After a new connection, everything is sent again.** The ESP32 tells the STM32 `"mqtt":"up"`, and the STM32 answers with a full report.
+- **An error does not say where it happened.** The UART driver reports a damaged character, but not which one. So `link_read_line` throws away everything that has arrived so far. If a state was among it, the dashboard shows the old one until that state changes or MQTT connects again.
+- **A command can arrive late.** If the network breaks, both sides need up to about 20 s to notice. A command from that time can still arrive when the network returns quickly.
 - **HAL and registers, a third way.** ESP-IDF is Espressif's library. Its UART driver contains the ring buffers and the interrupt that you know from the STM32's `serial.c`.
 
 ## In the documentation

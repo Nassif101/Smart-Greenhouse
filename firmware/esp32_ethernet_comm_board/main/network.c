@@ -50,12 +50,13 @@ static esp_eth_handle_t start_driver(void)
     emac_config.clock_config.rmii.clock_mode = EMAC_CLK_OUT;
     emac_config.clock_config.rmii.clock_gpio = CLOCK_PIN;
 
-    /* This board has no reset pin, but it can switch the chip's power. Used as a reset pin,
-     * it needs time: 100 ms off, then 100 ms to start. */
+    /* The ESP32 cannot reach the chip's reset pin, but it can switch the chip's power. Used
+     * as a reset pin, this needs time: 500 ms off, because a capacitor (22 uF, 10 kohm) keeps
+     * the power on for a while, then 100 ms to start. */
     eth_phy_config_t phy_config = ETH_PHY_DEFAULT_CONFIG();
     phy_config.phy_addr = PHY_ADDRESS;
     phy_config.reset_gpio_num = POWER_PIN;
-    phy_config.hw_reset_assert_time_us = 100 * 1000;
+    phy_config.hw_reset_assert_time_us = 500 * 1000;
     phy_config.post_hw_reset_delay_ms = 100;
 
     esp_eth_config_t config = ETH_DEFAULT_CONFIG(esp_eth_mac_new_esp32(&emac_config, &mac_config),

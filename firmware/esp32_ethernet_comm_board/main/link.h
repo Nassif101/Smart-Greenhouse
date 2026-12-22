@@ -7,7 +7,7 @@
 void link_start(void);
 
 /* The next complete line, or NULL if none is there after 20 ms. It stays valid until the
- * next call. Lines with a lost or damaged character are left out. */
+ * next call. A lost or damaged character costs its line and a few lines around it. */
 const char *link_read_line(void);
 
 /* Sends the line and a newline. Any task may call it. */

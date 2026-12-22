@@ -20,7 +20,8 @@ void mqtt_start(mqtt_command_cb on_command);
 
 bool mqtt_up(void);
 
-/* Without a connection, the message is dropped. The STM32 repeats it later. */
+/* Without a connection, the message is dropped. Once connected again, the STM32 repeats
+ * everything except acks. */
 void mqtt_publish(const char *line, const route_t *r);
 
 #endif /* MQTT_H */

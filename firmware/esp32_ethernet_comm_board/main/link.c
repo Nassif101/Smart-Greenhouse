@@ -8,6 +8,7 @@
 #include <stdio.h>
 
 #include "bridge.h"
+#include "driver/gpio.h"
 #include "driver/uart.h"
 #include "esp_check.h"
 
@@ -27,13 +28,16 @@ void link_start(void)
         .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
         .source_clk = UART_SCLK_DEFAULT,
     };
-    /* 8 KB for receiving: two full reports, in case publishing is slow. */
-    ESP_ERROR_CHECK(uart_driver_install(LINK_UART, 8192, 1024, 32, &events, 0));
+    /* 8 KB and 64 events: more than two full reports, in case publishing is slow. */
+    ESP_ERROR_CHECK(uart_driver_install(LINK_UART, 8192, 1024, 64, &events, 0));
     ESP_ERROR_CHECK(uart_param_config(LINK_UART, &config));
     ESP_ERROR_CHECK(uart_set_pin(LINK_UART, TX_PIN, RX_PIN, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE));
+    /* Keeps the pin quiet while the STM32 is off or not connected. */
+    ESP_ERROR_CHECK(gpio_set_pull_mode(RX_PIN, GPIO_PULLUP_ONLY));
 }
 
-/* The driver reports each problem with the received characters as an event. */
+/* The driver reports each problem with the received characters as an event. It does not say
+ * which character it was, only that it is one of those received so far. */
 static bool receive_error(void)
 {
     uart_event_t event;
@@ -57,7 +61,12 @@ const char *link_read_line(void)
             }
             continue;
         }
-        bool good = !receive_error() && len < sizeof line;      /* full: it was too long */
+        if (receive_error()) {
+            uart_flush_input(LINK_UART);    /* leave out everything received so far */
+            len = sizeof line;              /* and the rest of the line that this cut */
+            continue;
+        }
+        bool good = len < sizeof line;      /* full: too long, or cut */
         if (good) {
             line[len] = '\0';
         }

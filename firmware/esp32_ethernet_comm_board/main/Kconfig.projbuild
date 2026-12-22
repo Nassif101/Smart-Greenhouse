@@ -4,7 +4,8 @@ menu "Greenhouse"
         string "MQTT broker"
         default "mqtt://192.168.1.10"
         help
-            The address of the computer that runs Mosquitto.
+            The computer that runs Mosquitto, in the form mqtt://192.168.1.10.
+            Without mqtt:// the ESP32 restarts again and again.
 
     config GREENHOUSE_MQTT_USER
         string "MQTT user"

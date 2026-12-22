@@ -28,6 +28,8 @@ Both boards use 3.3 V signals. Each board keeps its own USB supply. Do not conne
 
 ## Install ESP-IDF, once
 
+It needs Python 3.10 or newer (`python3 --version`). The Python that comes with macOS is older.
+
 ```bash
 mkdir -p ~/esp && cd ~/esp
 git clone --depth 1 -b v6.1.1 --recursive --shallow-submodules https://github.com/espressif/esp-idf.git
@@ -37,6 +39,7 @@ git clone --depth 1 -b v6.1.1 --recursive --shallow-submodules https://github.co
 ## Build and flash
 
 ```bash
+git submodule update --init --recursive   # once, in the project folder: fetches the JSON parser
 . ~/esp/esp-idf/export.sh                 # in every new terminal
 cd firmware/esp32_ethernet_comm_board
 idf.py set-target esp32                   # only the first time
