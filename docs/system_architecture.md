@@ -128,7 +128,7 @@ The STM32H743ZIT6 is the real-time controller.
 ### Responsibilities
 
 - Sensor acquisition.
-- Modbus RTU polling over RS485.
+- Modbus RTU polling over RS485 (after a sensor is chosen).
 - Pump control.
 - LED dimming and scheduling.
 - Fan PWM control.
@@ -136,7 +136,9 @@ The STM32H743ZIT6 is the real-time controller.
 - Safety decision-making.
 - Communication with ESP32 board over UART.
 - Watchdog handling.
-- Configuration storage.
+- Settings storage in flash.
+
+The software structure is described in the [README](../README.md#software-architecture).
 
 ### Important Rule
 
@@ -163,9 +165,10 @@ The driver board controls the actuators.
 - Two constant-current LED driver channels, with TI LM3429 currently planned as the LED driver candidate.
 - 2-wire fan PWM power stage, currently planned around MAX4427CSA+T and AOD4184A.
 - Current sensing where useful.
-- LED thermal monitoring.
+- LED thermal monitoring (not read by the version 1 software).
 - Flyback protection for inductive loads.
-- Fault feedback to STM32H7.
+- Pump current feedback to STM32H7.
+- A pull-down resistor (about 10 kΩ) on the input of each gate driver. It keeps the loads off while the STM32H7 starts or is being programmed.
 - Screw terminal or locking connectors.
 - Test points.
 - Status LEDs.
@@ -180,12 +183,13 @@ The communication board handles networking and MQTT.
 ESP32-WROOM-32 + LAN8720 Ethernet PHY
 ```
 
-This is planned as a custom communication board rather than an off-the-shelf module assembly.
+This is planned as a custom communication board. The prototype uses a finished board with the same two chips, the Olimex ESP32-GATEWAY, revision F or newer.
 
 ### Responsibilities
 
 - Ethernet initialization.
-- DHCP or static IP configuration.
+- Address from the router (DHCP).
+- Time of day from the internet.
 - MQTT broker connection.
 - MQTT publish/subscribe.
 - Reconnect handling.
@@ -227,7 +231,7 @@ one JSON object + newline
 ### Example Command Message
 
 ```json
-{"type":"command","id":55,"target":"pump1","state":"on","duration_s":10}
+{"type":"command","target":"pump1","id":55,"state":"on","duration_s":10}
 ```
 
 ### Example Acknowledgement
@@ -281,50 +285,22 @@ STM32H7
 
 ## 9. MQTT Topics
 
-### Sensors
+All topics start with `greenhouse/`:
 
-```text
-greenhouse/sensors/air_temperature
-greenhouse/sensors/air_humidity
-greenhouse/sensors/soil_moisture/zone1
-greenhouse/sensors/soil_temperature/zone1
-greenhouse/sensors/light_lux
-greenhouse/sensors/water_level
-greenhouse/sensors/flow_rate
-```
+| Group | Content |
+|---|---|
+| `sensors/` | One topic per sensor |
+| `actuators/` | What each output does |
+| `system/` | State, faults, heartbeat and network |
+| `config/` | One topic per setting |
+| `acks` | Answers to commands |
+| `commands/<target>/set` | Commands. Targets are `pump1`, `led1`, `led2`, `fan1`, `mode`, `config` and `system` |
 
-### Actuator States
-
-```text
-greenhouse/actuators/pump1/state
-greenhouse/actuators/led1/brightness
-greenhouse/actuators/led2/brightness
-greenhouse/actuators/fan1/speed
-```
-
-### Commands
-
-```text
-greenhouse/commands/pump1/set
-greenhouse/commands/led1/set
-greenhouse/commands/led2/set
-greenhouse/commands/fan1/set
-greenhouse/commands/mode/set
-```
-
-### System
-
-```text
-greenhouse/system/status
-greenhouse/system/faults
-greenhouse/system/heartbeat
-greenhouse/system/power
-greenhouse/system/network
-```
+The full list with payloads is in the [README](../README.md#mqtt-topics-and-payloads).
 
 ## 10. Sensor Interface and Modbus RTU
 
-Remote sensors use Modbus RTU over RS485.
+Remote sensors use Modbus RTU over RS485. The software for this follows once a sensor is chosen.
 
 Initial RS485 transceiver candidate:
 
@@ -337,6 +313,7 @@ SN65LBC176QDRG4
 - SHT41A-AW1B-R2 for air temperature and humidity.
 - DFRobot SEN0193 capacitive moisture sensor.
 - VEML7700 light sensor.
+- Float switch in the water tank.
 - Additional analog inputs should be left available for future prototype sensors.
 
 ### RS485 Connector
@@ -368,8 +345,10 @@ Node-RED is used for:
 - Manual control widgets.
 - Fault display.
 - Command acknowledgement display.
+- Settings.
 - Optional data logging.
-- Optional automation flows.
+
+It contains no automation rules.
 
 Node-RED does not replace STM32H7 safety logic.
 

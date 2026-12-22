@@ -14,10 +14,18 @@ This is a planning BOM, not a manufacturing-ready BOM. It captures the current p
 - RS485 transceiver candidate: SN65LBC176QDRG4.
 - Main power rails: one TPS54302 for 5 V and one TPS54302 for 3.3 V.
 - Communication board: custom ESP32 Ethernet board based on ESP32-WROOM-32, LAN8720, and TLV75533PDBVR.
+- Prototype boards until the custom PCBs exist: NUCLEO-H743ZI2 and Olimex ESP32-GATEWAY.
 - Pump driver candidate: MAX4427CSA+T plus AOD4184A.
 - Initial sensor set: SHT41A-AW1B-R2, DFRobot SEN0193, and VEML7700, with some headroom for extra analog sensors.
 
-## 2. Core BOM
+## 2. Prototype Boards
+
+| Item | Qty | Status | Notes |
+|---|---:|---|---|
+| NUCLEO-H743ZI2 | 1 | Selected | STM32H743ZIT6 with a built-in programmer |
+| Olimex ESP32-GATEWAY, revision F or newer | 1 | Selected, to buy | ESP32-WROOM-32E, LAN8720-type PHY and network socket. The 20-pin header must be soldered on |
+
+## 3. Core BOM
 
 | Subsystem | Item | Qty | Status | Notes |
 |---|---|---:|---|---|
@@ -33,12 +41,16 @@ This is a planning BOM, not a manufacturing-ready BOM. It captures the current p
 | Main control board | STM32 programming/debug header | 1 | TBD | SWD header format to be chosen |
 | Main control board | MCU clock source | 1 | TBD | Crystal or oscillator choice pending |
 | Main control board | Decoupling and local bulk capacitors | 1 set | TBD | Determined by schematic and layout |
+| Main control board | Soil input pull-down resistor, 100 kΩ | 1 | Required | From PA3 to ground. Without it, an unplugged sensor can look like dry soil and start watering |
+| Main control board | I²C pull-up resistors, about 4.7 kΩ | 2 | Required once | Most sensor modules already have them |
 | Driver board | TI LM3429 LED driver | 2 | Selected candidate | One per LED channel |
 | Driver board | LED current-sense resistor network | 2 | TBD | Sized for 1.05 A target |
 | Driver board | LED power inductor / diode / switching network | 2 sets | TBD | Final values depend on LM3429 design |
 | Driver board | MAX4427CSA+T gate driver | 2 | Selected candidate | One planned for the pump and one for the 2-wire fan PWM stage |
 | Driver board | AOD4184A MOSFET | 2 | Selected candidate | One planned for the pump and one for the 2-wire fan PWM stage |
-| Driver board | Pump current-sense element | 1 | TBD | Needed for pump fault detection |
+| Driver board | Gate driver input pull-down resistor, about 10 kΩ | 2 | Required | Pump and fan. Keeps the load off while the STM32 starts or is being programmed. One on the MOSFET gate alone is not enough, because the gate driver is stronger |
+| Driver board | LED driver dimming input resistor, about 10 kΩ | 2 | Required | Same purpose. Up or down, whichever means "off" for the final LED circuit |
+| Driver board | Pump current-sense element and amplifier | 1 | TBD | Output 0 to 3.3 V on PC0. The input needs a pull-up, so that a broken wire reads as too much current |
 | Driver board | Flyback protection for pump path | 1 | TBD | Required for inductive load handling |
 | Driver board | Fan connector and PWM power stage | 1 | TBD | 2-wire fan drive stage and wiring interface |
 | Driver board | LED thermal sensor | 1-2 | TBD | Depends on thermal monitoring approach |
@@ -55,7 +67,7 @@ This is a planning BOM, not a manufacturing-ready BOM. It captures the current p
 | System I/O | Test points | 1 set | TBD | For rails, UART, RS485, and current sense nodes |
 | System I/O | Status LEDs | 1 set | TBD | Power, fault, and communication indicators |
 
-## 3. Off-Board / Electro-Mechanical Items
+## 4. Off-Board / Electro-Mechanical Items
 
 | Item | Qty | Status | Notes |
 |---|---:|---|---|
@@ -66,10 +78,11 @@ This is a planning BOM, not a manufacturing-ready BOM. It captures the current p
 | SHT41A-AW1B-R2 | 1 | Selected | Air temperature and humidity sensor |
 | DFRobot SEN0193 | 1 | Selected | Capacitive soil moisture sensor |
 | VEML7700 | 1 | Selected | Ambient light sensor |
+| Float switch for the water tank | 1 | TBD | Required, the pump never runs without it. Must be closed when there is enough water. Between PE4 and ground |
 | Additional analog sensors | 1 set | TBD | Leave analog-input and power headroom for future expansion |
 | RS485 field wiring and connectors | 1 set | TBD | Depends on enclosure and harness design |
 
-## 4. Recommended Protection Strategy
+## 5. Recommended Protection Strategy
 
 For the first prototype, the power-input protection strategy should be:
 
@@ -81,17 +94,18 @@ For the first prototype, the power-input protection strategy should be:
 
 This is a good prototype-friendly balance between safety, simplicity, and board area.
 
-## 5. Items Still Needing Final Selection
+## 6. Items Still Needing Final Selection
 
 - Exact connector families for field wiring.
 - Exact fuse, reverse-polarity, TVS, and current-sense part numbers.
 - Pump current-sense implementation details.
+- Float switch model.
 - Exact 2-wire fan model.
 - Final fan PWM switching details, including PWM frequency and any added filtering or suppression.
 - LED thermal-sensing implementation details.
 - Passive values, compensation parts, and magnetics required by the buck regulators and LED drivers.
 - Additional sensor part numbers beyond the current base set.
 
-## 6. Next Step
+## 7. Next Step
 
 The next useful refinement would be a schematic-oriented BOM pass where each `TBD` line is replaced with a real manufacturer part number, package, and design quantity.

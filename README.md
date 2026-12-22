@@ -6,6 +6,17 @@ The goal of this project is not only to automate a greenhouse, but to build a sc
 
 This project is intentionally over-engineered for learning purposes. Each major function is separated into its own hardware and software block so that the system can be designed, tested, debugged, and expanded in a structured way.
 
+**State:** the software for version 1 is written and tested on a Mac and in an emulator. Nothing has run on real hardware yet.
+
+| You want to | Go to |
+| --- | --- |
+| See it work without hardware | [Dashboard and simulator](software/README.md) |
+| Study the code | [Study pages](docs/study/README.md) |
+| Build and flash the STM32 | [Firmware](firmware/README.md) |
+| Build and flash the ESP32 | [Communication board](firmware/esp32_ethernet_comm_board/README.md) |
+| Test the finished greenhouse | [System checklist](docs/system_checklist.md) |
+| Know why it is built this way | [Design](docs/superpowers/specs/2026-12-22-greenhouse-software-design.md) |
+
 ---
 
 ## Project Goals
@@ -34,7 +45,7 @@ The first hardware version will include:
 | Subsystem             | Version 1 Decision                    |
 | --------------------- | ------------------------------------- |
 | Main supply           | External 12 V DC power supply         |
-| Main controller       | STM32H7                               |
+| Main controller       | STM32H743ZIT6                         |
 | Communication board   | ESP32-WROOM-32 + LAN8720 Ethernet PHY |
 | Main-to-comm protocol | JSON-lines over UART                  |
 | Sensor bus            | Modbus RTU over RS485                 |
@@ -135,14 +146,16 @@ The ESP32 communication board is responsible for:
 * Translating MQTT messages to internal UART messages
 * Reporting network status
 * Handling reconnect logic
+* Telling the STM32H7 the time of day
 
 The dashboard/server layer is responsible for:
 
 * Visualization
-* Manual user commands
-* Data logging
-* High-level automation
-* Optional future image or AI processing
+* Manual user commands and settings
+* Charts of the last 24 hours
+* Optional future data logging, image or AI processing
+
+It contains no automation rules.
 
 The STM32H7 must remain able to operate safely even if Ethernet, MQTT, Node-RED, or the PC/server goes offline.
 
@@ -207,55 +220,32 @@ The STM32H7 main board is the real-time control brain of the greenhouse.
 * Validate all commands before execution
 * Detect and handle faults
 * Execute safe shutdown behavior
-* Store local configuration
+* Store the settings in its flash
 * Run watchdog supervision
 
 ### Main Board Interfaces
 
-| Interface | Purpose                                         |
-| --------- | ----------------------------------------------- |
-| PWM       | Pump, LED, and fan control                      |
-| ADC       | Soil sensors, current sense, analog sensors     |
-| I²C       | Environmental sensors, EEPROM/FRAM, RTC         |
-| SPI       | Optional storage or peripheral expansion        |
-| UART      | ESP32 communication board link and debug        |
-| RS485     | Modbus RTU sensor bus                           |
-| GPIO      | Fault inputs, enable pins, buttons, status LEDs |
-| SWD/JTAG  | Programming and debugging                       |
+| Interface | Purpose                                                  |
+| --------- | -------------------------------------------------------- |
+| PWM       | LED strips and fan                                       |
+| ADC       | Soil moisture, pump current                              |
+| I²C       | Air sensor (SHT41) and light sensor (VEML7700)           |
+| UART      | Link to the ESP32 board, and a console for debugging     |
+| GPIO      | Pump on/off, float switch                                |
+| RS485     | Modbus RTU sensor bus (after a Modbus sensor is chosen)  |
+| SWD       | Programming and debugging                                |
 
-### Recommended STM32H7 Firmware Style
+All pins are in [board_pins.h](firmware/stm32h7_main_controller/Drivers/board_pins.h).
 
-The firmware should be structured into clear layers:
+### Firmware Style
 
-```text
-Application Layer
-├── Greenhouse controller
-├── Watering manager
-├── Lighting manager
-├── Cooling manager
-├── Fault manager
-├── Safety manager
-└── Config manager
+| Layer       | Content                                                                 |
+| ----------- | ----------------------------------------------------------------------- |
+| `Core/`     | Start-up and three FreeRTOS tasks that move the data                    |
+| `App/`      | All decisions, in plain C without hardware, so that they run on a Mac   |
+| `Drivers/`  | One file per piece of hardware                                          |
 
-Service Layer
-├── Scheduler
-├── Logger
-├── Message queue
-├── Command parser
-└── Diagnostics
-
-Driver Layer
-├── GPIO
-├── ADC
-├── PWM / timers
-├── UART
-├── I²C
-├── SPI
-├── RS485
-└── Watchdog
-```
-
-The first implementation may use STM32 HAL/LL where useful, while gradually replacing selected drivers with lower-level or bare-metal implementations for learning.
+The drivers use the chip's registers directly. Only the I²C driver uses ST's HAL library, so that both styles can be compared.
 
 ---
 
@@ -287,9 +277,9 @@ The driver board should include:
 
 * Flyback protection for inductive loads
 * Gate resistors
-* MOSFET gate pull-downs
+* A pull-down resistor (about 10 kΩ) on the input of each gate driver. It keeps the loads off while the STM32H7 starts or is being programmed
 * Current sensing
-* Thermal sensing near LED drivers
+* Thermal sensing near LED drivers (not read by the version 1 software)
 * Fuse or eFuse protection
 * Screw terminals
 * Status LEDs
@@ -311,6 +301,8 @@ ESP32-WROOM-32 + LAN8720 Ethernet PHY
 
 The ESP32 uses its native Ethernet MAC with an external LAN8720 PHY and RJ45 connector.
 
+The prototype uses a finished board with the same two chips, the **Olimex ESP32-GATEWAY, revision F or newer**. The custom board comes later. An ESP32-S3 does not work here, because it has no Ethernet MAC.
+
 A later version may replace the ESP32 communication board with an STM32-based Ethernet communication board using a native STM32 Ethernet MAC and external PHY.
 
 ---
@@ -326,8 +318,7 @@ A later version may replace the ESP32 communication board with an STM32-based Et
 * Report communication status
 * Handle Ethernet reconnect logic
 * Handle MQTT reconnect logic
-* Optionally provide network time synchronization
-* Optionally store network configuration
+* Get the time from the internet and pass it on to the STM32H7
 
 ---
 
@@ -354,7 +345,7 @@ Main components:
 | --------- | ----------------------------------------- |
 | RMII      | ESP32 MAC to LAN8720 PHY                  |
 | UART      | Communication with STM32H7 main board     |
-| GPIO      | PHY reset, status LEDs, ready/fault lines |
+| GPIO      | PHY power, status LED                     |
 | USB-UART  | Programming and debug                     |
 | 3.3 V     | ESP32 and PHY supply                      |
 
@@ -374,70 +365,33 @@ Each message is one JSON object followed by a newline.
 
 ### Main-to-Comm Messages
 
-The STM32H7 sends:
-
-* Sensor data
-* Actuator state
-* Fault state
-* System status
-* Heartbeat
-* Configuration values
-* Command acknowledgements
-
-Example:
-
 ```json
 {"type":"sensor","name":"air_temperature","value":24.7,"unit":"C","status":"ok"}
-```
-
-Example:
-
-```json
 {"type":"actuator","name":"pump1","state":"off","status":"ok"}
-```
-
-Example:
-
-```json
-{"type":"fault","name":"low_water_level","state":"inactive"}
+{"type":"faults","active":["low_water_level"]}
+{"type":"status","state":"AUTO_CONTROL","mode":"auto"}
+{"type":"heartbeat","uptime_s":3600}
+{"type":"config","name":"soil_dry","value":35}
 ```
 
 ---
 
 ### Comm-to-Main Messages
 
-The ESP32 communication board sends:
-
-* Manual commands
-* Mode commands
-* Configuration updates
-* Time synchronization
-* Network status
-* Broker status
-
-Example:
-
 ```json
-{"type":"command","id":55,"target":"pump1","state":"on","duration_s":10}
+{"type":"command","target":"pump1","id":55,"state":"on","duration_s":10}
+{"type":"command","target":"led1","id":56,"brightness_percent":60,"ramp_time_s":5}
+{"type":"command","target":"mode","id":57,"value":"auto"}
+{"type":"network","ethernet":"up","mqtt":"up","local_s":51234}
 ```
 
-Example:
-
-```json
-{"type":"command","id":56,"target":"led1","brightness_percent":60,"ramp_time_s":5}
-```
-
-Example:
-
-```json
-{"type":"command","id":57,"target":"mode","value":"auto"}
-```
+`local_s` is the time of day in seconds since midnight.
 
 ---
 
 ### Command Acknowledgement
 
-The STM32H7 must acknowledge every command.
+The STM32H7 acknowledges every command.
 
 Accepted command:
 
@@ -463,25 +417,23 @@ The sensor interface connects local and remote greenhouse sensors to the STM32H7
 
 * Analog inputs
 * I²C
-* SPI
-* 1-Wire
 * Digital inputs
-* RS485 Modbus RTU
+* RS485 Modbus RTU (after a Modbus sensor is chosen)
 
 ### Planned Sensors
 
-| Sensor              | Purpose                                  |
-| ------------------- | ---------------------------------------- |
-| Air temperature     | Climate monitoring                       |
-| Air humidity        | Climate monitoring                       |
-| Soil moisture       | Watering control                         |
-| Soil temperature    | Root zone monitoring                     |
-| Light intensity     | Lighting feedback                        |
-| Water tank level    | Pump safety                              |
-| Flow sensor         | Pump and irrigation feedback             |
-| Optional CO₂ sensor | Future ventilation optimization          |
-| Optional pH sensor  | Future nutrient monitoring               |
-| Optional EC sensor  | Future nutrient concentration monitoring |
+| Sensor              | Purpose                                  | Version 1               |
+| ------------------- | ---------------------------------------- | ----------------------- |
+| Air temperature     | Cooling                                  | SHT41, I²C              |
+| Air humidity        | Cooling                                  | SHT41, I²C              |
+| Soil moisture       | Watering control                         | DFRobot SEN0193, analog |
+| Light intensity     | Lighting control                         | VEML7700, I²C           |
+| Water tank level    | Pump safety                              | Float switch            |
+| Soil temperature    | Root zone monitoring                     | Not yet                 |
+| Flow sensor         | Pump and irrigation feedback             | Not yet                 |
+| Optional CO₂ sensor | Future ventilation optimization          | Not yet                 |
+| Optional pH sensor  | Future nutrient monitoring               | Not yet                 |
+| Optional EC sensor  | Future nutrient concentration monitoring | Not yet                 |
 
 ### RS485 Bus
 
@@ -521,34 +473,24 @@ The STM32H7 firmware is responsible for real-time greenhouse operation.
 ### Firmware Modules
 
 ```text
-firmware/
-├── app/
-│   ├── greenhouse_controller.c
-│   ├── watering_manager.c
-│   ├── lighting_manager.c
-│   ├── cooling_manager.c
-│   ├── fault_manager.c
-│   ├── safety_manager.c
-│   └── config_manager.c
-│
-├── drivers/
-│   ├── gpio_driver.c
-│   ├── adc_driver.c
-│   ├── pwm_driver.c
-│   ├── uart_driver.c
-│   ├── i2c_driver.c
-│   ├── spi_driver.c
-│   ├── rs485_driver.c
-│   └── watchdog_driver.c
-│
-├── services/
-│   ├── scheduler.c
-│   ├── logger.c
-│   ├── command_parser.c
-│   ├── message_queue.c
-│   └── diagnostics.c
-│
-└── main.c
+firmware/stm32h7_main_controller/
+├── Core/
+│   └── main.c           Start-up and the three FreeRTOS tasks
+├── App/
+│   ├── control.c        Modes, commands, faults and safety limits
+│   ├── watering.c       When the pump runs
+│   ├── lighting.c       Light hours and brightness
+│   ├── cooling.c        Fan speed
+│   ├── messages.c       Reads and writes the JSON lines
+│   └── settings.c       Adjustable values and their limits
+└── Drivers/
+    ├── board_pins.h     Every pin, frequency and polarity
+    ├── outputs.c        PWM timers and the pump pin
+    ├── analog.c         Soil moisture, pump current and float switch
+    ├── i2c_sensors.c    SHT41 and VEML7700, with HAL
+    ├── serial.c         Link to the ESP32
+    ├── storage.c        Settings in flash, backup registers
+    └── watchdog.c       Restarts the chip if the program hangs
 ```
 
 ### STM32H7 Responsibilities
@@ -556,14 +498,13 @@ firmware/
 The STM32H7 main controller handles:
 
 * Sensor sampling
-* Modbus RTU polling
 * Control logic
 * Actuator command generation
 * Fault detection
 * Safety shutdown
 * Local automation
 * Manual command validation
-* Configuration handling
+* Settings
 * Watchdog supervision
 
 The STM32H7 must not depend on the dashboard for safe operation.
@@ -577,29 +518,12 @@ The ESP32 communication board firmware acts as a bridge between the STM32H7 main
 ### Firmware Modules
 
 ```text
-esp32_ethernet_comm_board/
-├── ethernet/
-│   ├── ethernet_init.c
-│   └── network_status.c
-│
-├── mqtt/
-│   ├── mqtt_client.c
-│   ├── mqtt_publish.c
-│   ├── mqtt_subscribe.c
-│   └── mqtt_reconnect.c
-│
-├── link/
-│   ├── main_uart_link.c
-│   ├── json_line_parser.c
-│   └── command_forwarder.c
-│
-├── app/
-│   ├── topic_mapper.c
-│   ├── heartbeat_manager.c
-│   ├── diagnostics.c
-│   └── network_config.c
-│
-└── main.c
+firmware/esp32_ethernet_comm_board/main/
+├── main.c               The loop that connects everything
+├── bridge.c             Which line belongs to which topic
+├── link.c               Serial line to the STM32H7
+├── network.c            Ethernet and the time
+└── mqtt.c               Connection to the broker
 ```
 
 ### ESP32 Responsibilities
@@ -607,7 +531,7 @@ esp32_ethernet_comm_board/
 The ESP32 communication board handles:
 
 * Ethernet initialization
-* DHCP or static IP configuration
+* Getting an address from the router (DHCP)
 * MQTT broker connection
 * MQTT reconnect handling
 * Publishing STM32H7 data to MQTT topics
@@ -615,7 +539,6 @@ The ESP32 communication board handles:
 * Translating MQTT commands into JSON-line UART messages
 * Sending commands to the STM32H7 main board
 * Reporting network and MQTT status
-* Reporting communication-board diagnostics
 
 ---
 
@@ -636,206 +559,65 @@ MQTT Broker
 Node-RED Dashboard
 ```
 
-The MQTT broker may run on:
-
-* A PC
-* A mini PC
-* A Raspberry Pi
-* A local server
-* A Docker container
-
-Node-RED may run on the same machine as the MQTT broker.
+Broker (Mosquitto) and dashboard (Node-RED) run in Docker on the same computer, started with one command. That can be a PC, a server or a Raspberry Pi.
 
 ---
 
-## MQTT Topic Structure
+## MQTT Topics and Payloads
 
-### Sensor Topics
+All topics start with `greenhouse/`. The ESP32 publishes each line from the STM32H7 unchanged, so a payload also contains `type` and often `name`.
 
-```text
-greenhouse/sensors/air_temperature
-greenhouse/sensors/air_humidity
-greenhouse/sensors/soil_moisture/zone1
-greenhouse/sensors/soil_temperature/zone1
-greenhouse/sensors/light_lux
-greenhouse/sensors/water_level
-greenhouse/sensors/flow_rate
-```
+### From the Greenhouse
 
-### Actuator State Topics
-
-```text
-greenhouse/actuators/pump1/state
-greenhouse/actuators/led1/brightness
-greenhouse/actuators/led2/brightness
-greenhouse/actuators/fan1/speed
-```
-
-### Command Topics
-
-```text
-greenhouse/commands/pump1/set
-greenhouse/commands/led1/set
-greenhouse/commands/led2/set
-greenhouse/commands/fan1/set
-greenhouse/commands/mode/set
-```
-
-### System Topics
-
-```text
-greenhouse/system/status
-greenhouse/system/faults
-greenhouse/system/heartbeat
-greenhouse/system/power
-greenhouse/system/network
-```
-
----
-
-## MQTT Payload Examples
-
-### Sensor Payload
+| Topic                                                                       | Sent         | Retained |
+| --------------------------------------------------------------------------- | ------------ | -------- |
+| `sensors/air_temperature`, `sensors/air_humidity`, `sensors/light_lux`      | Every 5 s    | No       |
+| `sensors/soil_moisture/zone1`, `sensors/water_level`                        | Every 5 s    | No       |
+| `actuators/pump1`, `actuators/led1`, `actuators/led2`, `actuators/fan1`     | On change    | Yes      |
+| `system/status`, `system/faults`                                            | On change    | Yes      |
+| `system/heartbeat`                                                          | Every 2 s    | No       |
+| `system/network`                                                            | On change    | Yes      |
+| `config/<name>`, one per setting                                            | On change    | Yes      |
+| `acks`                                                                      | Per command  | No       |
 
 ```json
-{
-  "value": 24.7,
-  "unit": "C",
-  "status": "ok"
-}
+{"type":"sensor","name":"soil_moisture/zone1","value":48.0,"unit":"%","raw":38560,"status":"ok"}
+{"type":"sensor","name":"air_temperature","status":"failed"}
+{"type":"actuator","name":"led1","brightness_percent":60,"status":"ok"}
+{"type":"actuator","name":"fan1","speed_percent":50,"status":"ok"}
+{"type":"network","status":"online","controller":"online"}
+{"type":"ack","id":55,"status":"rejected","reason":"low_water_level"}
 ```
 
-### Pump State Payload
+`system/faults` always holds the full list of active faults. If the ESP32 disappears, the broker itself publishes `"status":"offline"` to `system/network`.
 
-```json
-{
-  "state": "off",
-  "status": "ok"
-}
-```
+### Commands
 
-### LED State Payload
+| Topic                                      | Payload                                                          |
+| ------------------------------------------ | ---------------------------------------------------------------- |
+| `commands/pump1/set`                       | `{"id":1,"state":"on","duration_s":5}` or `{"id":2,"state":"off"}` |
+| `commands/led1/set`, `commands/led2/set`   | `{"id":3,"brightness_percent":60,"ramp_time_s":5}`               |
+| `commands/fan1/set`                        | `{"id":4,"speed_percent":70}`                                    |
+| `commands/mode/set`                        | `{"id":5,"value":"manual"}`, `"auto"` or `"idle"`                |
+| `commands/config/set`                      | `{"id":6,"name":"soil_dry","value":35}`                          |
+| `commands/system/set`                      | `{"id":7,"action":"stop"}` or `"clear_faults"`                   |
 
-```json
-{
-  "brightness_percent": 60,
-  "status": "ok"
-}
-```
-
-### Fan State Payload
-
-```json
-{
-  "speed_percent": 50,
-  "status": "ok"
-}
-```
-
-### Pump Command Payload
-
-```json
-{
-  "state": "on",
-  "duration_s": 10
-}
-```
-
-### LED Command Payload
-
-```json
-{
-  "brightness_percent": 60,
-  "ramp_time_s": 5
-}
-```
-
-### Fan Command Payload
-
-```json
-{
-  "speed_percent": 70
-}
-```
-
-### Command Acknowledgement Payload
-
-```json
-{
-  "id": 55,
-  "status": "accepted"
-}
-```
-
-Rejected command:
-
-```json
-{
-  "id": 55,
-  "status": "rejected",
-  "reason": "low_water_level"
-}
-```
-
----
-
-## MQTT Message Rules
-
-Recommended rules:
-
-| Message Type         | QoS | Retained |
-| -------------------- | --: | -------- |
-| Live sensor readings |   0 | No       |
-| Heartbeat            |   0 | No       |
-| Fault state          |   1 | Yes      |
-| Actuator state       |   1 | Yes      |
-| Configuration values |   1 | Yes      |
-| Manual commands      |   1 | No       |
-| Emergency commands   |   1 | No       |
-
-One-shot commands should not be retained. Retained command messages can cause old commands to be executed after reboot.
+* Pump, light and fan commands only work in manual mode.
+* Every command needs a new `id`. A repeated one gets the same answer again, but does not run again.
+* Never publish a command as retained. The ESP32 ignores retained commands, because an old one could otherwise run after every reconnection.
+* Everything is published with QoS 0. The [design](docs/superpowers/specs/2026-12-22-greenhouse-software-design.md#messages) explains why, and lists all settings and rejection reasons.
 
 ---
 
 ## Node-RED Workflow
 
-Node-RED is used as a visual automation and dashboard server.
+Node-RED is the dashboard. It connects to the MQTT broker and:
 
-It connects to the MQTT broker and can:
+* Shows sensor values, charts, outputs and faults
+* Sends commands, and shows whether they were accepted
+* Changes the settings
 
-* Subscribe to sensor topics
-* Display live sensor data
-* Display actuator states
-* Display faults
-* Send manual control commands
-* Create basic automation flows
-* Store data in a database
-* Forward data to Grafana or other tools
-* Trigger alerts
-
-### Example Sensor Flow
-
-```text
-MQTT input
-    |
-    v
-JSON parser
-    |
-    v
-Dashboard gauge/chart
-```
-
-### Example Command Flow
-
-```text
-Dashboard button/slider
-    |
-    v
-Command formatter
-    |
-    v
-MQTT output
-```
+![The dashboard](docs/images/dashboard.png)
 
 Node-RED should not replace the STM32H7 safety logic. It may request actuator actions, but the STM32H7 decides whether those actions are safe.
 
@@ -843,50 +625,40 @@ Node-RED should not replace the STM32H7 safety logic. It may request actuator ac
 
 ## System State Machine
 
-The STM32H7 main controller should use a clear system state machine.
+The user chooses the mode: automatic, manual or idle. The STM32H7 reports one of these states:
 
-```text
-INIT
-SELF_TEST
-IDLE
-AUTO_CONTROL
-MANUAL_CONTROL
-FAULT
-SAFE_SHUTDOWN
-```
-
-### State Descriptions
-
-| State          | Description                                         |
-| -------------- | --------------------------------------------------- |
-| INIT           | Hardware initialization                             |
-| SELF_TEST      | Sensor, actuator, and communication checks          |
-| IDLE           | System ready, no active control action              |
-| AUTO_CONTROL   | Local automatic watering, lighting, and cooling     |
-| MANUAL_CONTROL | User commands allowed through dashboard/local input |
-| FAULT          | Fault detected, affected subsystem disabled         |
-| SAFE_SHUTDOWN  | Critical condition, actuators disabled              |
+| State          | Description                                                                      |
+| -------------- | -------------------------------------------------------------------------------- |
+| INIT           | Starting                                                                         |
+| AUTO_CONTROL   | Automatic watering, lighting and cooling                                         |
+| MANUAL_CONTROL | Commands from the dashboard. Returns to automatic after 60 minutes without one   |
+| IDLE           | All outputs off                                                                  |
+| FAULT          | A fault stops the part it affects. The rest continues in the current mode        |
+| SAFE_SHUTDOWN  | All outputs off, after the stop button or three unexpected resets in a short time |
 
 ---
 
 ## Fault Handling
 
-Planned fault cases:
+| Fault                  | Response                                                     | Ends                        |
+| ---------------------- | ------------------------------------------------------------ | --------------------------- |
+| `low_water_level`      | Pump off                                                     | By itself                   |
+| `pump_overcurrent`     | Pump off (once a current sensor is fitted)                   | *Clear faults* button       |
+| `pump_daily_limit`     | Pump off                                                     | When the 24 hours are over  |
+| `watering_ineffective` | Automatic watering stops, because the soil does not get wetter | *Clear faults* button     |
+| `soil_sensor_failed`   | Automatic watering stops                                     | By itself                   |
+| `air_sensor_failed`    | Fan at 50 % or more                                          | By itself                   |
+| `light_sensor_failed`  | Lights at a fixed brightness during light hours              | By itself                   |
+| `high_temperature`     | Lights off, fan at 100 %                                     | By itself, below 37 °C      |
+| `comm_timeout`         | None. The greenhouse continues on its own                    | By itself                   |
+| `unexpected_reset`     | Shown as a warning. The third in a short time stops everything | *Clear faults* button     |
+| `settings_invalid`     | Default settings are used                                    | When a setting is changed   |
 
-| Fault                      | Expected Response                |
-| -------------------------- | -------------------------------- |
-| Low water level            | Disable pump                     |
-| Pump overcurrent           | Shut pump down                   |
-| No flow detected           | Shut pump down                   |
-| LED driver overtemperature | Dim or shut LED down             |
-| Fan failure                | Raise warning                    |
-| Sensor timeout             | Use fallback mode or raise fault |
-| Communication timeout      | Continue local control           |
-| Invalid command            | Reject command                   |
-| Power rail fault           | Disable affected subsystem       |
-| Watchdog reset             | Log reset and restart safely     |
+An invalid command is rejected with a reason. The [system checklist](docs/system_checklist.md) shows how to cause most of these faults.
 
-The communication board and dashboard may report faults, but the STM32H7 main controller is responsible for making safety decisions.
+Not detected in version 1, because there is no sensor for it: LED driver overtemperature, fan failure, missing water flow and power rail faults.
+
+The communication board and dashboard show faults, but the STM32H7 main controller makes all safety decisions.
 
 ---
 
@@ -940,7 +712,7 @@ Embedded AI may be explored later, but it is not part of the first hardware revi
 * [x] Select sensor bus: Modbus RTU over RS485
 * [x] Define actuator count: 1 pump, 2 LED strips, 1 fan, no valves
 * [x] Define pump voltage/current: 12 V, max 2.2 A
-* [x] Define fan type: 12 V 4-wire PWM fan
+* [x] Define fan type: 12 V 2-wire fan
 * [x] Define communication board power approach: 5 V input with onboard 3.3 V regulator
 * [x] Create initial power budget
 * [x] Define safety requirements
@@ -948,7 +720,7 @@ Embedded AI may be explored later, but it is not part of the first hardware revi
 * [x] Measure LED strip forward voltage
 * [x] Define LED strip target current
 * [x] Define LED strip maximum power
-* [ ] Select exact 3-wire PWM fan
+* [ ] Select exact 2-wire fan
 * [x] Select exact STM32H7 part or development board
 * [x] Select exact RS485 transceiver
 * [x] Select exact 5 V and 3.3 V regulators
@@ -960,78 +732,64 @@ Embedded AI may be explored later, but it is not part of the first hardware revi
 
 ## Phase 1: Basic STM32H7 Prototype
 
-* [ ] Select STM32H7 development board
-* [ ] Test GPIO
-* [ ] Test PWM output
-* [ ] Test ADC readings
-* [ ] Test I²C sensor reading
-* [ ] Test UART JSON-lines transmission
+The lessons in [firmware/lessons](firmware/README.md#lessons-roadmap) are the test programs.
+
+* [x] Select STM32H7 development board: NUCLEO-H743ZI2
+* [ ] Test outputs with LEDs or a meter (lesson 09)
+* [ ] Test ADC readings and float switch (lesson 10), calibrate the soil sensor
+* [ ] Test I²C sensors (lesson 11)
+* [ ] Test link, storage and watchdog (lesson 12)
+* [ ] Test JSON-lines over the USB console
 * [ ] Test pump driver
 * [ ] Test LED driver prototype
-* [ ] Test fan driver
-* [ ] Send test data to PC over UART
+* [ ] Test fan driver, choose PWM frequency and slowest speed
 
 ---
 
 ## Phase 2: ESP32 Ethernet Communication Prototype
 
-* [x] Select ESP32-WROOM-32 module
-* [x] Select LAN8720 Ethernet PHY module or PCB implementation
-* [x] Bring up ESP32 Ethernet
-* [x] Connect to local network
-* [x] Connect to MQTT broker
-* [x] Publish test MQTT messages
-* [x] Subscribe to command topics
-* [ ] Implement UART link to STM32H7
-* [ ] Parse JSON-lines from STM32H7
-* [ ] Forward STM32H7 sensor data to MQTT
-* [ ] Forward MQTT commands to STM32H7
-* [ ] Implement heartbeat
-* [ ] Implement reconnect logic
+* [x] Select a board with ESP32-WROOM-32 and LAN8720: Olimex ESP32-GATEWAY
+* [x] Write the program: Ethernet, time, MQTT, UART link, reconnecting
+* [ ] Buy the board
+* [ ] Bring up ESP32 Ethernet
+* [ ] Connect to the MQTT broker
+* [ ] Connect the UART link to the STM32H7
+* [ ] See sensor data and send a command from the dashboard
 
 ---
 
 ## Phase 3: Node-RED and MQTT Dashboard
 
-* [ ] Install Mosquitto MQTT broker
-* [ ] Install Node-RED
-* [ ] Create sensor dashboard
-* [ ] Create pump control widget
-* [ ] Create LED1 brightness widget
-* [ ] Create LED2 brightness widget
-* [ ] Create fan control widget
-* [ ] Create system status panel
-* [ ] Create fault display
-* [ ] Add command acknowledgement display
+Tested with the simulator.
+
+* [x] Set up Mosquitto and Node-RED in Docker
+* [x] Show sensors, charts, outputs, state and faults
+* [x] Control mode, pump, LED 1, LED 2 and fan
+* [x] Show whether a command was accepted
+* [x] Change the settings
+* [x] Write a simulator that runs the real control rules
 * [ ] Optional: add database logging
 * [ ] Optional: add Grafana dashboard
 
 ---
 
-## Phase 4: STM32H7 Firmware Architecture
+## Phase 4: STM32H7 Firmware
 
-* [ ] Create STM32H7 firmware project structure
-* [ ] Implement GPIO driver
-* [ ] Implement ADC driver
-* [ ] Implement PWM/timer driver
-* [ ] Implement UART driver
-* [ ] Implement I²C driver
-* [ ] Implement SPI driver
-* [ ] Implement RS485 driver
-* [ ] Implement Modbus RTU master
-* [ ] Implement sensor manager
-* [ ] Implement watering manager
-* [ ] Implement lighting manager
-* [ ] Implement cooling manager
-* [ ] Implement fault manager
-* [ ] Implement safety manager
-* [ ] Implement watchdog
-* [ ] Implement configuration storage
-* [ ] Implement JSON-lines communication protocol
+Ticked means written, and tested on a Mac or in the emulator. The tests on the board are in Phase 1 and Phase 6.
+
+* [x] Drivers: outputs, ADC, I²C sensors, UART, storage, watchdog
+* [x] Rules: watering, lighting, cooling
+* [x] Modes, commands, faults and safety limits
+* [x] Settings, stored in flash
+* [x] JSON-lines protocol
+* [x] Main program with three FreeRTOS tasks
+* [ ] RS485 driver and Modbus RTU master, once a sensor is chosen
 
 ---
 
 ## Phase 5: PCB Design
+
+What the software needs from the boards: [study page 9](docs/study/09-custom-pcb.md).
 
 * [ ] Power board schematic
 * [ ] Power board layout
@@ -1053,6 +811,8 @@ Embedded AI may be explored later, but it is not part of the first hardware revi
 ---
 
 ## Phase 6: Integration Testing
+
+Steps and expected results: [system checklist](docs/system_checklist.md).
 
 * [ ] Test power rails
 * [ ] Test STM32H7 boot and debug
@@ -1104,64 +864,27 @@ Embedded AI may be explored later, but it is not part of the first hardware revi
 # Repository Structure
 
 ```text
-smart-greenhouse/
-│
-├── README.md
 ├── docs/
-│   ├── system_architecture.md
+│   ├── study/                        One page per part of the software. Start here
+│   ├── superpowers/                  Design and build plan
+│   ├── system_checklist.md           Tests for the finished greenhouse
 │   ├── requirements.md
-│   ├── power_budget.md
-│   ├── mqtt_topics.md
-│   ├── node_red_workflow.md
-│   ├── communication_board.md
-│   ├── rs485_modbus_sensor_bus.md
-│   ├── wiring.md
-│   ├── pcb_notes.md
-│   └── test_plan.md
-│
+│   ├── system_architecture.md
+│   ├── initial_bom.md
+│   └── power_budget.md
 ├── firmware/
-│   ├── stm32h7_main_controller/
-│   │   ├── Core/
-│   │   ├── Drivers/
-│   │   ├── App/
-│   │   └── README.md
-│   │
-│   ├── esp32_ethernet_comm_board/
-│   │   ├── src/
-│   │   └── README.md
-│   │
-│   └── future_stm32_ethernet_comm_board/
-│       ├── Core/
-│       ├── Drivers/
-│       └── README.md
-│
-├── hardware/
-│   ├── power_board/
-│   ├── stm32h7_main_controller_board/
-│   ├── driver_board/
-│   ├── esp32_ethernet_comm_board/
-│   ├── future_stm32_ethernet_comm_board/
-│   ├── sensor_interface/
-│   └── mechanical/
-│
-├── software/
-│   ├── mqtt_broker/
-│   ├── node_red/
-│   ├── database/
-│   ├── dashboard/
-│   └── future_vision_analysis/
-│
-├── tests/
-│   ├── firmware_tests/
-│   ├── hardware_tests/
-│   └── integration_tests/
-│
-├── media/
-│   ├── images/
-│   ├── diagrams/
-│   └── videos/
-│
-└── LICENSE
+│   ├── stm32h7_main_controller/      The greenhouse program
+│   ├── esp32_ethernet_comm_board/    The network program
+│   ├── common/                       JSON reader for both chips
+│   ├── lessons/                      Small programs, one topic each
+│   ├── platform/                     Start-up code, clock, FreeRTOS setup
+│   ├── tests/                        Tests that run on a Mac
+│   ├── tools/                        Emulator, debugger configuration
+│   └── third_party/                  Libraries (git submodules)
+└── software/
+    ├── mosquitto/                    MQTT broker
+    ├── node_red/                     Dashboard
+    └── simulator/                    A greenhouse without hardware
 ```
 
 ---
@@ -1211,34 +934,12 @@ This project is designed to build practical experience in:
 
 # Current Project Status
 
-Current phase:
+The version 1 software is written. Next come the bench tests of the drivers (Phase 1) and the ESP32 board (Phase 2).
 
-```text
-System architecture and prototype planning
-```
-
-Current confirmed decisions:
-
-* 12 V external power supply
-* STM32H7 main controller
-* ESP32-WROOM-32 communication board
-* LAN8720 Ethernet PHY
-* MQTT over Ethernet
-* Node-RED dashboard
-* JSON-lines over UART between STM32H7 and ESP32
-* Modbus RTU over RS485 for sensor bus
-* One pump
-* Two LED strips
-* One fan
-* No valves in version 1
-* No camera in version 1
-
-Current focus:
-
-* Power board architecture
-* STM32H7 main controller design
-* Pump driver design
-* LED driver design
-* ESP32 Ethernet communication board
-* MQTT and Node-RED communication flow
-* Modular PCB structure
+| Part                       | State                                                               |
+| -------------------------- | ------------------------------------------------------------------- |
+| STM32H7 program            | Runs in the emulator. Not yet tested on hardware                    |
+| ESP32 program              | Compiles. Message handling tested on a Mac. Not yet tested on hardware |
+| Broker and dashboard       | Work with the simulator                                             |
+| Modbus over RS485          | Not written. It needs a chosen sensor                               |
+| Power, driver and other PCBs | Not designed yet                                                  |

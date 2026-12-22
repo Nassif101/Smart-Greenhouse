@@ -4,7 +4,9 @@ This directory contains:
 
 1. **Shared bare-metal/RTOS platform (`platform/`)** — C startup code, linker script, CMSIS/HAL/LL libraries, FreeRTOS v11, and NUCLEO-H743ZI2 board helpers.
 2. **Numbered educational lessons (`lessons/`)** — progressive standalone examples from raw register blinky to HAL/LL comparison and FreeRTOS queues.
-3. **Smart Greenhouse Main Controller (`stm32h7_main_controller/`)** — the program that runs the greenhouse. See its [README](stm32h7_main_controller/README.md) and the [study pages](../docs/study).
+3. **Smart Greenhouse Main Controller (`stm32h7_main_controller/`)** — the program that runs the greenhouse. See its [README](stm32h7_main_controller/README.md) and the [study pages](../docs/study/README.md).
+4. **ESP32 communication board (`esp32_ethernet_comm_board/`)** — the network program. It has its own build tool, see its [README](esp32_ethernet_comm_board/README.md).
+5. **Tests that run on the Mac (`tests/`)**, and a small JSON reader for both chips (`common/`).
 
 ---
 
@@ -65,6 +67,18 @@ tio -b 115200 /dev/cu.usbmodem*
 
 ---
 
+## Tests on the Mac
+
+They check the control rules, messages and calculations, without a board. In the top folder of the repository:
+
+```bash
+cmake -S firmware/tests -B firmware/build/tests
+cmake --build firmware/build/tests
+ctest --test-dir firmware/build/tests --output-on-failure
+```
+
+---
+
 ## The Greenhouse in the Emulator
 
 Runs the real STM32 program on the Mac, without a board. It needs [Renode](https://renode.io) in `~/Applications`. Build first, then use three terminals, all in the top folder of the repository:
@@ -98,6 +112,10 @@ While the pump runs, empty the tank in terminal 1: `gpioPortE OnGPIO 4 true`. Th
 | `lesson_06_reg` / `_ll` / `_hal` | Same LED + UART task written with Registers, LL, and HAL | Compare code & binary size |
 | `lesson_07_freertos_blinky` | Independent FreeRTOS tasks (`vTaskDelayUntil`, stack high-water mark) | FreeRTOS v11 |
 | `lesson_08_freertos_queues_sync` | Button EXTI ISR -> `vTaskNotifyGiveFromISR` -> Queue -> Controller task | FreeRTOS v11 |
+| `lesson_09_outputs` | Bench test: LED strips, fan and pump pin | The greenhouse's own driver |
+| `lesson_10_analog` | Bench test: soil sensor, pump current and float switch | The greenhouse's own driver |
+| `lesson_11_i2c_hal` | Bench test: SHT41 and VEML7700 | The greenhouse's own driver, HAL |
+| `lesson_12_link_storage_watchdog` | Bench test: ESP32 link, saved settings and watchdog | The greenhouse's own drivers |
 
 ---
 

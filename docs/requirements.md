@@ -26,7 +26,7 @@ Approximate internal volume:
 | Power supply current | 12.5 A |
 | Available power | 150 W |
 | Main controller | STM32H743ZIT6 |
-| Communication board | ESP32-WROOM-32 + LAN8720 Ethernet PHY |
+| Communication board | ESP32-WROOM-32 + LAN8720 Ethernet PHY. Prototype: Olimex ESP32-GATEWAY, revision F or newer |
 | Main-to-comm protocol | JSON-lines over UART |
 | Sensor bus | Modbus RTU over RS485, initial transceiver candidate SN65LBC176QDRG4 |
 | Pump channels | 1 |
@@ -53,6 +53,8 @@ The system shall:
 - Support manual pump commands through the dashboard.
 - Disable the pump if a low-water condition is detected.
 - Disable the pump if overcurrent is detected.
+- Stop automatic watering if it does not make the soil wetter.
+- Limit the pump time per 24 hours.
 - Optionally detect no-flow conditions using a flow sensor.
 - Report pump state and pump faults through MQTT.
 
@@ -66,7 +68,7 @@ The system shall:
 - Support manual brightness commands through the dashboard.
 - Support automatic lighting schedules in firmware.
 - Monitor LED driver temperature if thermal sensing is implemented.
-- Report LED brightness and LED faults through MQTT.
+- Report LED brightness through MQTT.
 
 ### Cooling
 
@@ -75,8 +77,8 @@ The system shall:
 - Control one 12 V 2-wire DC fan using a MOSFET-switched PWM drive stage.
 - Generate a PWM control signal for the fan gate driver.
 - Support manual and automatic fan-speed control through PWM duty control.
-- Detect fan failure where possible using electrical or environmental feedback if implemented.
-- Report commanded fan output and fan faults through MQTT.
+- Turn the lights off and run the fan at full speed when it is too hot, whatever the cause.
+- Report commanded fan output through MQTT.
 
 ### Sensing
 
@@ -85,10 +87,9 @@ The system shall support:
 - Air temperature sensing.
 - Air humidity sensing.
 - Soil moisture sensing.
-- Soil temperature sensing.
 - Light intensity sensing.
-- Water tank level sensing.
-- Optional flow sensing.
+- Water tank level sensing with a float switch.
+- Optional future soil temperature and flow sensing.
 - Some extra analog sensor headroom for future prototype expansion.
 - Optional future CO₂, pH, and EC sensing.
 
@@ -127,41 +128,35 @@ The system shall:
 - Reject unsafe pump commands.
 - Disable the pump on low water level.
 - Disable the pump on overcurrent.
-- Disable or reduce LED output on overtemperature.
-- Detect fan failure where possible.
+- Turn the lights off when the air is too hot.
 - Reject invalid MQTT/dashboard commands.
 - Continue local control if MQTT, Ethernet, or Node-RED is offline.
 - Use watchdog supervision.
-- Enter safe shutdown on critical faults.
+- Enter safe shutdown after the stop command, or after repeated unexpected resets.
+- Keep all outputs off while the STM32H7 starts or is being programmed.
 
 ## 6. System State Machine
 
-The STM32H7 firmware shall use a clear state machine:
-
-```text
-INIT
-SELF_TEST
-IDLE
-AUTO_CONTROL
-MANUAL_CONTROL
-FAULT
-SAFE_SHUTDOWN
-```
+The STM32H7 firmware reports one of these states:
 
 | State | Description |
 |---|---|
-| INIT | Hardware initialization |
-| SELF_TEST | Check sensors, power rails, drivers, and communication |
-| IDLE | System ready, no active control action |
+| INIT | Starting |
+| IDLE | All outputs off |
 | AUTO_CONTROL | Automatic watering, lighting, and cooling |
-| MANUAL_CONTROL | Manual dashboard/local commands allowed |
-| FAULT | Non-critical fault detected |
-| SAFE_SHUTDOWN | Critical fault, actuators disabled |
+| MANUAL_CONTROL | Dashboard commands allowed |
+| FAULT | A fault stops the part it affects, the rest continues |
+| SAFE_SHUTDOWN | All outputs off until the faults are cleared |
+
+There is no separate self-test. A sensor that does not answer shows up as a fault.
 
 ## 7. Open Requirements
 
 The following still need to be defined or measured:
 
 - Exact 2-wire fan model.
+- Float switch model.
+- Pump current sensor. Until one is fitted, the fuse is the only overcurrent protection.
+- First Modbus sensor. The Modbus software follows once it is chosen.
 - Exact power-input protection parts and connector families.
 - Final list of extra analog sensors beyond the currently selected base set.
