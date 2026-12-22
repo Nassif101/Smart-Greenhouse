@@ -8,7 +8,8 @@
  * STM32H743 memory map (RM0433, section 2.3):
  *
  *   0x0000_0000  ITCM RAM    64 KB  CPU-only, zero wait state, for code
- *   0x0800_0000  FLASH     2048 KB  two banks of 1 MB
+ *   0x0800_0000  FLASH     2048 KB  two banks of 1 MB; the last 128 KB hold the
+ *                                   saved settings (Drivers/storage.c), not code
  *   0x2000_0000  DTCM RAM   128 KB  CPU-only, zero wait state, for data/stack
  *   0x2400_0000  AXI SRAM   512 KB  D1 domain, reachable by all DMAs
  *   0x3000_0000  SRAM1/2/3  288 KB  D2 domain (clocks must be enabled first)
@@ -29,7 +30,7 @@ ENTRY(Reset_Handler)
 MEMORY
 {
   ITCMRAM (xrw) : ORIGIN = 0x00000000, LENGTH = 64K
-  FLASH   (rx)  : ORIGIN = 0x08000000, LENGTH = 2048K
+  FLASH   (rx)  : ORIGIN = 0x08000000, LENGTH = 1920K
   DTCMRAM (rw)  : ORIGIN = 0x20000000, LENGTH = 128K
   AXISRAM (rw)  : ORIGIN = 0x24000000, LENGTH = 512K
   SRAM123 (rw)  : ORIGIN = 0x30000000, LENGTH = 288K

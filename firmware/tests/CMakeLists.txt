@@ -34,3 +34,4 @@ greenhouse_test(test_control "${CONTROLLER}/App/control.c" "${CONTROLLER}/App/wa
 greenhouse_test(test_messages "${CONTROLLER}/App/messages.c" "${CONTROLLER}/App/control.c"
                               "${CONTROLLER}/App/watering.c" "${CONTROLLER}/App/lighting.c"
                               "${CONTROLLER}/App/cooling.c" "${CONTROLLER}/App/settings.c")
+greenhouse_test(test_storage)

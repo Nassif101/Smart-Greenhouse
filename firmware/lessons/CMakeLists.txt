@@ -70,3 +70,10 @@ stm32h7_add_executable(lesson_11_i2c_hal
     INCLUDES "${CONTROLLER_DRIVERS}"
     LIBS     stm32h7_board stm32h7_hal freertos_kernel
 )
+
+stm32h7_add_executable(lesson_12_link_storage_watchdog
+    SOURCES  12_link_storage_watchdog/main.c "${CONTROLLER_DRIVERS}/serial.c"
+             "${CONTROLLER_DRIVERS}/storage.c" "${CONTROLLER_DRIVERS}/watchdog.c"
+    INCLUDES "${CONTROLLER_DRIVERS}"
+    LIBS     stm32h7_board stm32h7_time
+)

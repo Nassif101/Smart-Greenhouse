@@ -55,4 +55,9 @@
 #define LINK_TX_PIN           5U    /* AF7 */
 #define LINK_RX_PIN           6U    /* AF7 */
 
+/* 1: use the USB console instead, to type commands without an ESP32. */
+#ifndef LINK_ON_USB
+#define LINK_ON_USB           0
+#endif
+
 #endif /* BOARD_PINS_H */
