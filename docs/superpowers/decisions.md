@@ -9,7 +9,7 @@ The [design](specs/2026-12-22-greenhouse-software-design.md) left some questions
 
 ## I²C sensors
 
-- hAL_InitTick is not overridden — only HAL_Init and HAL's clock setup call it, and we use neither — cost if wrong: calling HAL_Init later would let HAL reprogram SysTick under FreeRTOS.
+- HAL_InitTick is not overridden — only HAL_Init and HAL's clock setup call it, and we use neither — cost if wrong: calling HAL_Init later would let HAL reprogram SysTick under FreeRTOS.
 - Nine clock pulses free the bus at start and after three failures — a reset during a read can leave a sensor holding SDA low until power is removed, and the plan's re-init alone cannot fix that — cost if wrong: 18 ms at start.
 - The light sensor's settings are read back before each reading and rewritten if lost — a replugged VEML7700 starts switched off and would report 0 lux as good, driving the lights to 100 % — cost if wrong: one extra 2-byte read per second.
 - veml7700_lux applies Vishay's correction formula (application note 84323), although the plan said no correction — without it 100 klux shows as 22 klux, so a light_target above 22000 could never be reached and the lights would stay at 100 % — plan text updated — cost if wrong: four multiplications per second. Not capped: a fully saturated sensor (raw 65535) would show 2.1e8 lux, harmless to the lighting rule.
