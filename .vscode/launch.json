@@ -64,7 +64,8 @@
         "lesson_06_hal",
         "lesson_07_freertos_blinky",
         "lesson_08_freertos_queues_sync",
-        "lesson_09_outputs"
+        "lesson_09_outputs",
+        "lesson_10_analog"
       ],
       "default": "lesson_01_blinky_baremetal"
     }

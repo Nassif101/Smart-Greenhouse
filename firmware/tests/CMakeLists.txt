@@ -22,3 +22,4 @@ function(greenhouse_test NAME)
 endfunction()
 
 greenhouse_test(test_outputs)
+greenhouse_test(test_analog)

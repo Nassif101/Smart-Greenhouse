@@ -58,3 +58,9 @@ stm32h7_add_executable(lesson_09_outputs
     INCLUDES "${CONTROLLER_DRIVERS}"
     LIBS     stm32h7_board stm32h7_time
 )
+
+stm32h7_add_executable(lesson_10_analog
+    SOURCES  10_analog/main.c "${CONTROLLER_DRIVERS}/analog.c"
+    INCLUDES "${CONTROLLER_DRIVERS}"
+    LIBS     stm32h7_board stm32h7_time
+)
