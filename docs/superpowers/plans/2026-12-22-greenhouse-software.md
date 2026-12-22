@@ -137,19 +137,19 @@ CHECK_NEAR(sht41_temp_c(26214), 25.0f, 0.01f);
 CHECK_NEAR(sht41_humidity(26214), 44.0f, 0.01f);
 CHECK(sht41_humidity(0) == 0.0f);          /* formula gives -6, limited to 0 */
 CHECK(sht41_humidity(65535) == 100.0f);    /* formula gives 119, limited to 100 */
-CHECK_NEAR(veml7700_lux(1000), 2150.4f, 0.1f);
+CHECK_NEAR(veml7700_lux(1000), 2451.6f, 0.5f);   /* 2150.4 before correction */
 ```
 
 - [ ] **Step 2: Run the Mac tests.** Expected: build fails, `i2c_sensors.h` not found.
 - [ ] **Step 3: Write the driver.**
   - I2C1 on PB8 and PB9 (AF4, open drain), `Timing = 0x90C22731` for 100 kHz from the 100 MHz bus clock, pins set in `HAL_I2C_MspInit`.
   - SHT41 at address 0x44: send `0xFD`, wait 10 ms, read 6 bytes, check both checksums.
-  - VEML7700 at address 0x10: write `0x1300` to register 0 (gain 1/8, 25 ms), read register 4, 2.1504 lux per count.
+  - VEML7700 at address 0x10: write `0x1300` to register 0 (gain 1/8, 25 ms), read register 4, 2.1504 lux per count, then the correction formula from Vishay application note 84323.
   - Override `HAL_GetTick()` to return `xTaskGetTickCount()`, and `HAL_InitTick()` to do nothing. Every HAL call has a 50 ms timeout.
   - After three failed reads in a row, de-initialise and initialise I2C1 again.
 - [ ] **Step 4: Run the Mac tests.** Expected: pass.
 - [ ] **Step 5: Write `lesson_11_i2c_hal`** (one FreeRTOS task, links `stm32h7_hal` and `freertos_kernel`): list the addresses that answer, then print temperature, humidity and lux each second, or `failed`. Build with no warnings.
-- [ ] **Step 6: Write the study page and commit** `add I2C sensor driver using HAL`. The page compares HAL with the register drivers and notes that lux reads low in very bright light because no correction curve is applied.
+- [ ] **Step 6: Write the study page and commit** `add I2C sensor driver using HAL`. The page compares HAL with the register drivers and explains the correction formula for bright light.
 - [ ] **Step 7 (owner):** the scan lists 0x10 and 0x44. Breath on the SHT41 raises humidity. Unplugging a sensor prints `failed`, and plugging it back recovers without a reset.
 
 ### Task 4: Settings

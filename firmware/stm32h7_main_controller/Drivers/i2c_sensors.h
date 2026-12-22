@@ -44,10 +44,14 @@ static inline float sht41_humidity(uint16_t raw)
     return (h < 0.0f) ? 0.0f : (h > 100.0f) ? 100.0f : h;
 }
 
-/* VEML7700 datasheet, resolution table: gain 1/8 with 25 ms integration time. */
+/* Vishay application note 84323. Its resolution table gives 2.1504 lux per count
+ * for gain 1/8 and 25 ms. Above about 1000 lux the sensor reads too low, so the
+ * note adds a correction formula: 6.0135e-13 x^4 - 9.3924e-9 x^3 + ...
+ * Written with brackets like this, it needs only four multiplications. */
 static inline float veml7700_lux(uint16_t raw)
 {
-    return (float)raw * 2.1504f;
+    float x = (float)raw * 2.1504f;
+    return (((6.0135e-13f * x - 9.3924e-9f) * x + 8.1488e-5f) * x + 1.0023f) * x;
 }
 
 #endif /* I2C_SENSORS_H */

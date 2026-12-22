@@ -19,7 +19,9 @@ int main(void)
     CHECK(sht41_humidity(65535) == 100.0f);    /* formula gives 119, limited to 100 */
 
     CHECK(veml7700_lux(0) == 0.0f);
-    CHECK_NEAR(veml7700_lux(1000), 2150.4f, 0.1f);
+    CHECK_NEAR(veml7700_lux(100), 219.2f, 0.1f);        /* 215.0 before correction */
+    CHECK_NEAR(veml7700_lux(1000), 2451.6f, 0.5f);      /* 2150.4 */
+    CHECK_NEAR(veml7700_lux(10000), 94427.0f, 10.0f);   /* 21504, near full sun */
 
     TEST_END();
 }

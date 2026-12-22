@@ -27,14 +27,15 @@ HAL saves the most work here, because one I²C transfer needs many steps and has
 ## Things to notice
 
 - **Two owners of one timer.** HAL and FreeRTOS both expect to use SysTick. Our own `HAL_GetTick` lets HAL read FreeRTOS's clock instead.
-- **A stuck bus.** If the STM32 restarts during a transfer, a sensor can keep the data line low forever. `free_bus` sends nine clock pulses so it can let go.
-- **Unplugging is normal.** A light sensor that lost power starts switched off, so the driver checks its settings before every reading.
-- Very bright light reads lower than it really is, because the sensor is not perfectly linear and we do not correct for it. Choose `light_target` from what this sensor shows.
+- **A stuck bus.** If the STM32 restarts during a transfer, a sensor can keep the data line low forever. `free_bus` sends clock pulses until the sensor lets go, nine at most.
+- **Unplugging is normal.** A light sensor that lost power starts switched off, so the driver checks its settings before every reading. This is why lesson 11 prints `VEML7700 failed` once after power-up and once after you plug the sensor back in.
+- **A sensor that is not linear.** Above about 1000 lux the VEML7700 reads too low: full sun, 100,000 lux, would show as about 22,000. `veml7700_lux` applies the maker's correction formula.
 
 ## In the manuals
 
 - RM0433, "Inter-integrated circuit (I2C) interface": the part on master mode and the `TIMINGR` register
-- The SHT41 and VEML7700 datasheets, for commands and conversion formulas
+- The SHT41 and VEML7700 datasheets, for commands and the SHT41 formulas
+- Vishay application note 84323, "Designing the VEML7700 Into an Application", for lux per count and the correction formula
 
 ## Try it
 

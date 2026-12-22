@@ -33,7 +33,8 @@ uint32_t HAL_GetTick(void)
     return xTaskGetTickCount();
 }
 
-/* HAL_I2C_Init calls this to set up the clocks and pins. */
+/* HAL_I2C_Init calls this to set up the I2C clock and the pins. The clock of
+ * GPIOB itself is already on, from free_bus. */
 void HAL_I2C_MspInit(I2C_HandleTypeDef *handle)
 {
     (void)handle;
@@ -50,21 +51,22 @@ void HAL_I2C_MspInit(I2C_HandleTypeDef *handle)
 }
 
 /* If the STM32 restarts in the middle of a transfer, a sensor may still hold the
- * data line low and block the bus. Nine clock pulses let it finish its byte. */
+ * data line low and block the bus. Clock pulses let it finish its byte. Stop as
+ * soon as the line is free: one pulse more could make it answer again. */
 static void free_bus(void)
 {
     __HAL_RCC_GPIOB_CLK_ENABLE();
 
-    GPIO_InitTypeDef scl = {
-        .Pin = 1U << I2C_SCL_PIN,
+    GPIO_InitTypeDef pins = {
+        .Pin = (1U << I2C_SCL_PIN) | (1U << I2C_SDA_PIN),
         .Mode = GPIO_MODE_OUTPUT_OD,
         .Pull = GPIO_PULLUP,
         .Speed = GPIO_SPEED_FREQ_LOW,
     };
-    HAL_GPIO_WritePin(I2C_PORT, 1U << I2C_SCL_PIN, GPIO_PIN_SET);
-    HAL_GPIO_Init(I2C_PORT, &scl);
+    HAL_GPIO_WritePin(I2C_PORT, pins.Pin, GPIO_PIN_SET);    /* high = let go */
+    HAL_GPIO_Init(I2C_PORT, &pins);
 
-    for (int i = 0; i < 9; i++) {
+    for (int i = 0; i < 9 && HAL_GPIO_ReadPin(I2C_PORT, 1U << I2C_SDA_PIN) == GPIO_PIN_RESET; i++) {
         HAL_GPIO_WritePin(I2C_PORT, 1U << I2C_SCL_PIN, GPIO_PIN_RESET);
         vTaskDelay(1);
         HAL_GPIO_WritePin(I2C_PORT, 1U << I2C_SCL_PIN, GPIO_PIN_SET);
@@ -127,10 +129,8 @@ bool veml7700_read(float *lux)
     if (((d[1] << 8) | d[0]) != VEML7700_SETTINGS) {
         /* It has just been powered up, perhaps after being unplugged, and is
          * still switched off. Set it up now; the next reading will be good. */
-        d[0] = (uint8_t)(VEML7700_SETTINGS & 0xFFU);
-        d[1] = (uint8_t)(VEML7700_SETTINGS >> 8);
-        (void)HAL_I2C_Mem_Write(&i2c, VEML7700_ADDRESS, VEML7700_CONFIG, I2C_MEMADD_SIZE_8BIT,
-                                d, sizeof d, TIMEOUT_MS);
+        uint8_t message[3] = {VEML7700_CONFIG, VEML7700_SETTINGS & 0xFFU, VEML7700_SETTINGS >> 8};
+        (void)HAL_I2C_Master_Transmit(&i2c, VEML7700_ADDRESS, message, sizeof message, TIMEOUT_MS);
         return false;
     }
     if (HAL_I2C_Mem_Read(&i2c, VEML7700_ADDRESS, VEML7700_LIGHT, I2C_MEMADD_SIZE_8BIT,
