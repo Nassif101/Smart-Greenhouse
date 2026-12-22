@@ -80,7 +80,7 @@ firmware/esp32_ethernet_comm_board/main/
 firmware/common/json.h   small JSON reader used by both chips
 firmware/tests/          rule tests that run on the Mac
 firmware/lessons/09...   one bench program per driver
-software/                docker-compose file, Mosquitto config, Node-RED flows
+software/                docker-compose file, Mosquitto config, Node-RED flows, simulator
 docs/study/              one short page per build step
 ```
 

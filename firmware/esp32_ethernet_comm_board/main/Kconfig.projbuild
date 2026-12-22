@@ -20,5 +20,6 @@ menu "Greenhouse"
         default "CET-1CEST,M3.5.0,M10.5.0/3"
         help
             In POSIX form. The default is Central Europe with summer time.
+            On a Mac, this command prints yours: tail -n 1 /etc/localtime
 
 endmenu

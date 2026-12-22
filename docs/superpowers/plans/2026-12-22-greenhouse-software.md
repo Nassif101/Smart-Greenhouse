@@ -604,21 +604,21 @@ void    link_start(void);  const char *link_read_line(void);  void link_write_li
 ### Task 12: Broker, dashboard and simulator
 
 **Files:**
-- Create in `software/`: `docker-compose.yml`, `setup.sh`, `.env.example`, `mosquitto/mosquitto.conf`, `node_red/Dockerfile`, `node_red/settings.js`, `node_red/flows.json`, `sim.sh`, `README.md`
-- Create: `firmware/tests/sim.c`, `docs/study/08-dashboard.md`
-- Modify: `.gitignore` (add `software/.env`, `software/mosquitto/passwd`), `firmware/tests/CMakeLists.txt`
+- Create in `software/`: `docker-compose.yml`, `setup.sh`, `README.md`, `mosquitto/{mosquitto.conf,start.sh}`, `node_red/{Dockerfile,settings.js,flows.json,flows_cred.json}`, `simulator/{Dockerfile,run.sh,greenhouse_sim.c}`
+- Create: `docs/study/08-dashboard.md`
+- Modify: `.gitignore` (add `software/.env`)
 
 **Interfaces:**
 - Consumes: the topics and messages of Tasks 7 and 10
-- Produces: `greenhouse_sim`, the real control rules with a simple imitation greenhouse. It reads `<topic> <payload>` lines and writes `<topic><tab><0 or 1 for retain><tab><payload>` lines. `sim.sh` connects it to the broker, so the dashboard can be used before the hardware exists.
+- Produces: `greenhouse_sim`, the real control rules with a simple imitation greenhouse. It reads `<topic> <payload>` lines and writes `<topic><tab><0 or 1 for retain><tab><payload>` lines. `run.sh` connects it to the broker, so the dashboard can be used before the hardware exists.
 
-- [ ] **Step 1: Write the broker setup.** `setup.sh` creates random passwords for the users `esp32` and `nodered`, a dashboard password and the hashed files, and never overwrites existing ones. Anonymous access is off.
-- [ ] **Step 2: Write the Node-RED image and `settings.js`.** The editor and dashboard need a password. For the dashboard, `middleware` checks the login and sets a random session cookie, and `ioMiddleware` accepts only that cookie, because some browsers do not send a login with websocket connections.
+- [ ] **Step 1: Write the broker setup.** `setup.sh` writes random passwords for the users `esp32` and `nodered` and for the dashboard into `.env`, and never overwrites an existing file. `start.sh` turns them into the broker's password file when it starts. Anonymous access is off.
+- [ ] **Step 2: Write the Node-RED image and `settings.js`.** The editor (`adminAuth`) and the dashboard (`httpNodeAuth`) need a password. The dashboard only accepts a websocket connection with a one-time token, and the page that hands it out is behind the password.
 - [ ] **Step 3: Start it and check access.** Run `./setup.sh && docker compose up -d --build`. Expected: subscribing without a password is refused, `curl -s -o /dev/null -w '%{http_code}' localhost:1880/dashboard` prints `401`, and with the login `200` or a redirect.
-- [ ] **Step 4: Write `sim.c` and `sim.sh`.** Expected with the simulator running: `mosquitto_sub -t 'greenhouse/#' -v` shows sensors every 5 s, and a mode command is acknowledged.
+- [ ] **Step 4: Write the simulator.** Expected with the simulator running: `mosquitto_sub -t 'greenhouse/#' -v` shows sensors every 5 s, and a mode command is acknowledged.
 - [ ] **Step 5: Write `flows.json`** to match the spec's sketch.
-  - Ids start at the current Unix time and go up by one. "no reply" appears 3 s after a command without an ack.
-  - The settings form sends only changed values. For a linked pair (`soil_dry`/`soil_wet`, `fan_on_temp`/`fan_full_temp`), the upper value goes first when it rises, otherwise the lower one.
+  - Ids start at the current Unix time and go up by one. "no reply, it may still run" appears 3 s after a command without an ack.
+  - The settings form sends only changed values. For a linked pair (`soil_dry`/`soil_wet`, `fan_on_temp`/`fan_full_temp`, `pulse_s`/`pump_daily_s`), the upper value goes first when it rises, otherwise the lower one.
   - Rejections are shown with their reason. Charts keep 24 hours. No flow contains an automation rule.
 - [ ] **Step 6: Check with the simulator.** Raise dry to 60 and wet to 80 in one save: both accepted. Lower them back: both accepted. Stop the simulator: a command shows "no reply". Press STOP: the state is `SAFE_SHUTDOWN`. Take a screenshot for the owner.
 - [ ] **Step 7: Write the study page and README and commit** `add broker, dashboard and simulator`.

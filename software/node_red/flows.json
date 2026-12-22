@@ -1,0 +1,2105 @@
+[
+    {
+        "id": "tab_show",
+        "type": "tab",
+        "label": "Show",
+        "disabled": false,
+        "info": "Displays what the greenhouse reports. Sends nothing."
+    },
+    {
+        "id": "tab_commands",
+        "type": "tab",
+        "label": "Commands",
+        "disabled": false,
+        "info": "Turns buttons and sliders into commands and shows the answers."
+    },
+    {
+        "id": "tab_settings",
+        "type": "tab",
+        "label": "Settings",
+        "disabled": false,
+        "info": "The form with the settings."
+    },
+    {
+        "id": "config_broker",
+        "type": "mqtt-broker",
+        "name": "Mosquitto",
+        "broker": "mosquitto",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "config_ui",
+        "type": "ui-base",
+        "name": "Greenhouse",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-form"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "none",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false,
+        "allowDebugView": false
+    },
+    {
+        "id": "config_theme",
+        "type": "ui-theme",
+        "name": "Greenhouse",
+        "colors": {
+            "surface": "#ffffff",
+            "primary": "#2a78d6",
+            "bgPage": "#f9f9f7",
+            "groupBg": "#ffffff",
+            "groupOutline": "#d9d9d4"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "6px",
+            "widgetGap": "10px"
+        }
+    },
+    {
+        "id": "config_page",
+        "type": "ui-page",
+        "name": "Greenhouse",
+        "ui": "config_ui",
+        "path": "/greenhouse",
+        "icon": "sprout",
+        "layout": "grid",
+        "theme": "config_theme",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": "0",
+                "cols": "3"
+            },
+            {
+                "name": "Tablet",
+                "px": "576",
+                "cols": "6"
+            },
+            {
+                "name": "Small Desktop",
+                "px": "768",
+                "cols": "9"
+            },
+            {
+                "name": "Desktop",
+                "px": "1024",
+                "cols": "12"
+            }
+        ],
+        "order": 1,
+        "className": "",
+        "visible": true,
+        "disabled": false
+    },
+    {
+        "id": "g_state",
+        "type": "ui-group",
+        "name": "State",
+        "page": "config_page",
+        "width": "12",
+        "height": "1",
+        "order": 1,
+        "showTitle": false,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "g_air",
+        "type": "ui-group",
+        "name": "Air temperature",
+        "page": "config_page",
+        "width": "3",
+        "height": "1",
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "g_humidity",
+        "type": "ui-group",
+        "name": "Air humidity",
+        "page": "config_page",
+        "width": "3",
+        "height": "1",
+        "order": 3,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "g_soil",
+        "type": "ui-group",
+        "name": "Soil moisture",
+        "page": "config_page",
+        "width": "3",
+        "height": "1",
+        "order": 4,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "g_light",
+        "type": "ui-group",
+        "name": "Light",
+        "page": "config_page",
+        "width": "3",
+        "height": "1",
+        "order": 5,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "g_now",
+        "type": "ui-group",
+        "name": "Running now",
+        "page": "config_page",
+        "width": "3",
+        "height": "1",
+        "order": 6,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "g_hand",
+        "type": "ui-group",
+        "name": "Control by hand",
+        "page": "config_page",
+        "width": "5",
+        "height": "1",
+        "order": 7,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "g_answers",
+        "type": "ui-group",
+        "name": "Last commands",
+        "page": "config_page",
+        "width": "4",
+        "height": "1",
+        "order": 8,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "g_settings",
+        "type": "ui-group",
+        "name": "Settings",
+        "page": "config_page",
+        "width": "12",
+        "height": "1",
+        "order": 9,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "show_note",
+        "type": "comment",
+        "z": "tab_show",
+        "name": "One row per topic: what arrives from MQTT --> what the dashboard shows",
+        "info": "",
+        "x": 250,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "show_network",
+        "type": "mqtt in",
+        "z": "tab_show",
+        "name": "",
+        "topic": "greenhouse/system/network",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 140,
+        "wires": [
+            [
+                "show_controller"
+            ]
+        ]
+    },
+    {
+        "id": "show_controller",
+        "type": "ui-text",
+        "z": "tab_show",
+        "group": "g_state",
+        "order": 1,
+        "width": "2",
+        "height": "1",
+        "name": "",
+        "label": "Controller",
+        "format": "{{msg.payload}}",
+        "layout": "col-center",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#0b0b0b",
+        "wrapText": true,
+        "className": "",
+        "value": "payload.status != \"online\" ? \"⚠ ESP32 offline\" : payload.controller = \"online\" ? \"online\" : \"⚠ STM32 offline\"",
+        "valueType": "jsonata",
+        "x": 720,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "show_status",
+        "type": "mqtt in",
+        "z": "tab_show",
+        "name": "",
+        "topic": "greenhouse/system/status",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 200,
+        "wires": [
+            [
+                "show_state"
+            ]
+        ]
+    },
+    {
+        "id": "show_state",
+        "type": "ui-text",
+        "z": "tab_show",
+        "group": "g_state",
+        "order": 2,
+        "width": "3",
+        "height": "1",
+        "name": "",
+        "label": "State",
+        "format": "{{msg.payload}}",
+        "layout": "col-center",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#0b0b0b",
+        "wrapText": true,
+        "className": "",
+        "value": "payload.state",
+        "valueType": "jsonata",
+        "x": 720,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "show_faults_in",
+        "type": "mqtt in",
+        "z": "tab_show",
+        "name": "",
+        "topic": "greenhouse/system/faults",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 260,
+        "wires": [
+            [
+                "show_faults"
+            ]
+        ]
+    },
+    {
+        "id": "show_faults",
+        "type": "ui-text",
+        "z": "tab_show",
+        "group": "g_state",
+        "order": 3,
+        "width": "3",
+        "height": "1",
+        "name": "",
+        "label": "Faults",
+        "format": "{{msg.payload}}",
+        "layout": "col-center",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#0b0b0b",
+        "wrapText": true,
+        "className": "",
+        "value": "payload.active[0] ? \"⚠ \" & $join(payload.active, \", \") : \"none\"",
+        "valueType": "jsonata",
+        "x": 720,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "show_air_in",
+        "type": "mqtt in",
+        "z": "tab_show",
+        "name": "",
+        "topic": "greenhouse/sensors/air_temperature",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 340,
+        "wires": [
+            [
+                "show_air",
+                "show_air_rate"
+            ]
+        ]
+    },
+    {
+        "id": "show_air",
+        "type": "ui-text",
+        "z": "tab_show",
+        "group": "g_air",
+        "order": 1,
+        "width": "3",
+        "height": "1",
+        "name": "air now",
+        "label": "Now",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": true,
+        "font": "",
+        "fontSize": 24,
+        "color": "#0b0b0b",
+        "wrapText": true,
+        "className": "",
+        "value": "payload.status = \"ok\" ? payload.value & \" °C\" : payload.status",
+        "valueType": "jsonata",
+        "x": 720,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "show_air_rate",
+        "type": "delay",
+        "z": "tab_show",
+        "name": "one per minute",
+        "pauseType": "rate",
+        "timeout": "5",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "minute",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": true,
+        "allowrate": false,
+        "outputs": 1,
+        "x": 460,
+        "y": 380,
+        "wires": [
+            [
+                "show_air_chart"
+            ]
+        ]
+    },
+    {
+        "id": "show_air_chart",
+        "type": "ui-chart",
+        "z": "tab_show",
+        "group": "g_air",
+        "name": "air, last 24 h",
+        "label": "",
+        "order": 2,
+        "chartType": "line",
+        "category": "°C",
+        "categoryType": "str",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "HH:mm",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload.value",
+        "yAxisPropertyType": "msg",
+        "ymin": "",
+        "ymax": "",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "false",
+        "pointRadius": 0,
+        "showLegend": false,
+        "removeOlder": "24",
+        "removeOlderUnit": "3600",
+        "removeOlderPoints": "",
+        "colors": [
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6"
+        ],
+        "textColor": [
+            "#52514e"
+        ],
+        "textColorDefault": false,
+        "gridColor": [
+            "#e8e8e4"
+        ],
+        "gridColorDefault": false,
+        "width": "3",
+        "height": "4",
+        "className": "",
+        "interpolation": "linear",
+        "x": 720,
+        "y": 380,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "show_humidity_in",
+        "type": "mqtt in",
+        "z": "tab_show",
+        "name": "",
+        "topic": "greenhouse/sensors/air_humidity",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 440,
+        "wires": [
+            [
+                "show_humidity",
+                "show_humidity_rate"
+            ]
+        ]
+    },
+    {
+        "id": "show_humidity",
+        "type": "ui-text",
+        "z": "tab_show",
+        "group": "g_humidity",
+        "order": 1,
+        "width": "3",
+        "height": "1",
+        "name": "humidity now",
+        "label": "Now",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": true,
+        "font": "",
+        "fontSize": 24,
+        "color": "#0b0b0b",
+        "wrapText": true,
+        "className": "",
+        "value": "payload.status = \"ok\" ? payload.value & \" %\" : payload.status",
+        "valueType": "jsonata",
+        "x": 720,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "show_humidity_rate",
+        "type": "delay",
+        "z": "tab_show",
+        "name": "one per minute",
+        "pauseType": "rate",
+        "timeout": "5",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "minute",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": true,
+        "allowrate": false,
+        "outputs": 1,
+        "x": 460,
+        "y": 480,
+        "wires": [
+            [
+                "show_humidity_chart"
+            ]
+        ]
+    },
+    {
+        "id": "show_humidity_chart",
+        "type": "ui-chart",
+        "z": "tab_show",
+        "group": "g_humidity",
+        "name": "humidity, last 24 h",
+        "label": "",
+        "order": 2,
+        "chartType": "line",
+        "category": "%",
+        "categoryType": "str",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "HH:mm",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload.value",
+        "yAxisPropertyType": "msg",
+        "ymin": "0",
+        "ymax": "100",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "false",
+        "pointRadius": 0,
+        "showLegend": false,
+        "removeOlder": "24",
+        "removeOlderUnit": "3600",
+        "removeOlderPoints": "",
+        "colors": [
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6"
+        ],
+        "textColor": [
+            "#52514e"
+        ],
+        "textColorDefault": false,
+        "gridColor": [
+            "#e8e8e4"
+        ],
+        "gridColorDefault": false,
+        "width": "3",
+        "height": "4",
+        "className": "",
+        "interpolation": "linear",
+        "x": 720,
+        "y": 480,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "show_soil_in",
+        "type": "mqtt in",
+        "z": "tab_show",
+        "name": "",
+        "topic": "greenhouse/sensors/soil_moisture/zone1",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 540,
+        "wires": [
+            [
+                "show_soil",
+                "show_soil_rate",
+                "show_soil_raw"
+            ]
+        ]
+    },
+    {
+        "id": "show_soil",
+        "type": "ui-text",
+        "z": "tab_show",
+        "group": "g_soil",
+        "order": 1,
+        "width": "3",
+        "height": "1",
+        "name": "soil now",
+        "label": "Now",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": true,
+        "font": "",
+        "fontSize": 24,
+        "color": "#0b0b0b",
+        "wrapText": true,
+        "className": "",
+        "value": "payload.status = \"ok\" ? payload.value & \" %\" : payload.status",
+        "valueType": "jsonata",
+        "x": 720,
+        "y": 540,
+        "wires": []
+    },
+    {
+        "id": "show_soil_rate",
+        "type": "delay",
+        "z": "tab_show",
+        "name": "one per minute",
+        "pauseType": "rate",
+        "timeout": "5",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "minute",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": true,
+        "allowrate": false,
+        "outputs": 1,
+        "x": 460,
+        "y": 580,
+        "wires": [
+            [
+                "show_soil_chart"
+            ]
+        ]
+    },
+    {
+        "id": "show_soil_chart",
+        "type": "ui-chart",
+        "z": "tab_show",
+        "group": "g_soil",
+        "name": "soil, last 24 h",
+        "label": "",
+        "order": 2,
+        "chartType": "line",
+        "category": "%",
+        "categoryType": "str",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "HH:mm",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload.value",
+        "yAxisPropertyType": "msg",
+        "ymin": "0",
+        "ymax": "100",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "false",
+        "pointRadius": 0,
+        "showLegend": false,
+        "removeOlder": "24",
+        "removeOlderUnit": "3600",
+        "removeOlderPoints": "",
+        "colors": [
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6"
+        ],
+        "textColor": [
+            "#52514e"
+        ],
+        "textColorDefault": false,
+        "gridColor": [
+            "#e8e8e4"
+        ],
+        "gridColorDefault": false,
+        "width": "3",
+        "height": "3",
+        "className": "",
+        "interpolation": "linear",
+        "x": 720,
+        "y": 580,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "show_soil_raw",
+        "type": "ui-text",
+        "z": "tab_show",
+        "group": "g_soil",
+        "order": 3,
+        "width": "3",
+        "height": "1",
+        "name": "",
+        "label": "Raw value, for calibration",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#0b0b0b",
+        "wrapText": true,
+        "className": "",
+        "value": "payload.raw",
+        "valueType": "jsonata",
+        "x": 720,
+        "y": 620,
+        "wires": []
+    },
+    {
+        "id": "show_light_in",
+        "type": "mqtt in",
+        "z": "tab_show",
+        "name": "",
+        "topic": "greenhouse/sensors/light_lux",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 680,
+        "wires": [
+            [
+                "show_light",
+                "show_light_rate"
+            ]
+        ]
+    },
+    {
+        "id": "show_light",
+        "type": "ui-text",
+        "z": "tab_show",
+        "group": "g_light",
+        "order": 1,
+        "width": "3",
+        "height": "1",
+        "name": "light now",
+        "label": "Now",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": true,
+        "font": "",
+        "fontSize": 24,
+        "color": "#0b0b0b",
+        "wrapText": true,
+        "className": "",
+        "value": "payload.status = \"ok\" ? $round(payload.value) & \" lux\" : payload.status",
+        "valueType": "jsonata",
+        "x": 720,
+        "y": 680,
+        "wires": []
+    },
+    {
+        "id": "show_light_rate",
+        "type": "delay",
+        "z": "tab_show",
+        "name": "one per minute",
+        "pauseType": "rate",
+        "timeout": "5",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "minute",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": true,
+        "allowrate": false,
+        "outputs": 1,
+        "x": 460,
+        "y": 720,
+        "wires": [
+            [
+                "show_light_chart"
+            ]
+        ]
+    },
+    {
+        "id": "show_light_chart",
+        "type": "ui-chart",
+        "z": "tab_show",
+        "group": "g_light",
+        "name": "light, last 24 h",
+        "label": "",
+        "order": 2,
+        "chartType": "line",
+        "category": "lux",
+        "categoryType": "str",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "HH:mm",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload.value",
+        "yAxisPropertyType": "msg",
+        "ymin": "0",
+        "ymax": "",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "false",
+        "pointRadius": 0,
+        "showLegend": false,
+        "removeOlder": "24",
+        "removeOlderUnit": "3600",
+        "removeOlderPoints": "",
+        "colors": [
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6",
+            "#2a78d6"
+        ],
+        "textColor": [
+            "#52514e"
+        ],
+        "textColorDefault": false,
+        "gridColor": [
+            "#e8e8e4"
+        ],
+        "gridColorDefault": false,
+        "width": "3",
+        "height": "4",
+        "className": "",
+        "interpolation": "linear",
+        "x": 720,
+        "y": 720,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "show_water_in",
+        "type": "mqtt in",
+        "z": "tab_show",
+        "name": "",
+        "topic": "greenhouse/sensors/water_level",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 780,
+        "wires": [
+            [
+                "show_water"
+            ]
+        ]
+    },
+    {
+        "id": "show_water",
+        "type": "ui-text",
+        "z": "tab_show",
+        "group": "g_now",
+        "order": 5,
+        "width": "3",
+        "height": "1",
+        "name": "",
+        "label": "Water tank",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#0b0b0b",
+        "wrapText": true,
+        "className": "",
+        "value": "payload.status = \"low\" ? \"⚠ low\" : payload.status",
+        "valueType": "jsonata",
+        "x": 720,
+        "y": 780,
+        "wires": []
+    },
+    {
+        "id": "show_pump1_in",
+        "type": "mqtt in",
+        "z": "tab_show",
+        "name": "",
+        "topic": "greenhouse/actuators/pump1",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 840,
+        "wires": [
+            [
+                "show_pump1"
+            ]
+        ]
+    },
+    {
+        "id": "show_pump1",
+        "type": "ui-text",
+        "z": "tab_show",
+        "group": "g_now",
+        "order": 1,
+        "width": "3",
+        "height": "1",
+        "name": "",
+        "label": "Pump",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#0b0b0b",
+        "wrapText": true,
+        "className": "",
+        "value": "payload.state",
+        "valueType": "jsonata",
+        "x": 720,
+        "y": 840,
+        "wires": []
+    },
+    {
+        "id": "show_fan1_in",
+        "type": "mqtt in",
+        "z": "tab_show",
+        "name": "",
+        "topic": "greenhouse/actuators/fan1",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 900,
+        "wires": [
+            [
+                "show_fan1"
+            ]
+        ]
+    },
+    {
+        "id": "show_fan1",
+        "type": "ui-text",
+        "z": "tab_show",
+        "group": "g_now",
+        "order": 2,
+        "width": "3",
+        "height": "1",
+        "name": "",
+        "label": "Fan",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#0b0b0b",
+        "wrapText": true,
+        "className": "",
+        "value": "payload.speed_percent & \" %\"",
+        "valueType": "jsonata",
+        "x": 720,
+        "y": 900,
+        "wires": []
+    },
+    {
+        "id": "show_led1_in",
+        "type": "mqtt in",
+        "z": "tab_show",
+        "name": "",
+        "topic": "greenhouse/actuators/led1",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 960,
+        "wires": [
+            [
+                "show_led1"
+            ]
+        ]
+    },
+    {
+        "id": "show_led1",
+        "type": "ui-text",
+        "z": "tab_show",
+        "group": "g_now",
+        "order": 3,
+        "width": "3",
+        "height": "1",
+        "name": "",
+        "label": "LED 1",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#0b0b0b",
+        "wrapText": true,
+        "className": "",
+        "value": "payload.brightness_percent & \" %\"",
+        "valueType": "jsonata",
+        "x": 720,
+        "y": 960,
+        "wires": []
+    },
+    {
+        "id": "show_led2_in",
+        "type": "mqtt in",
+        "z": "tab_show",
+        "name": "",
+        "topic": "greenhouse/actuators/led2",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 1020,
+        "wires": [
+            [
+                "show_led2"
+            ]
+        ]
+    },
+    {
+        "id": "show_led2",
+        "type": "ui-text",
+        "z": "tab_show",
+        "group": "g_now",
+        "order": 4,
+        "width": "3",
+        "height": "1",
+        "name": "",
+        "label": "LED 2",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#0b0b0b",
+        "wrapText": true,
+        "className": "",
+        "value": "payload.brightness_percent & \" %\"",
+        "valueType": "jsonata",
+        "x": 720,
+        "y": 1020,
+        "wires": []
+    },
+    {
+        "id": "cmd_note",
+        "type": "comment",
+        "z": "tab_commands",
+        "name": "Every command: topic = target, payload = the command without its id. \"number and wait\" does the rest.",
+        "info": "",
+        "x": 400,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "cmd_stop",
+        "type": "ui-button",
+        "z": "tab_commands",
+        "group": "g_state",
+        "name": "",
+        "label": "STOP",
+        "order": 4,
+        "width": "2",
+        "height": "1",
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "stop",
+        "iconPosition": "left",
+        "payload": "{\"action\":\"stop\"}",
+        "payloadType": "json",
+        "topic": "system",
+        "topicType": "str",
+        "buttonColor": "#d03b3b",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 560,
+        "y": 100,
+        "wires": [
+            [
+                "cmd_send"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_clear",
+        "type": "ui-button",
+        "z": "tab_commands",
+        "group": "g_state",
+        "name": "",
+        "label": "Clear faults",
+        "order": 5,
+        "width": "2",
+        "height": "1",
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "{\"action\":\"clear_faults\"}",
+        "payloadType": "json",
+        "topic": "system",
+        "topicType": "str",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 560,
+        "y": 140,
+        "wires": [
+            [
+                "cmd_send"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_status",
+        "type": "mqtt in",
+        "z": "tab_commands",
+        "name": "",
+        "topic": "greenhouse/system/status",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 220,
+        "wires": [
+            [
+                "cmd_mode_now",
+                "cmd_enable"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_mode_now",
+        "type": "change",
+        "z": "tab_commands",
+        "name": "mode now",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "payload.mode",
+                "tot": "msg"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 370,
+        "y": 220,
+        "wires": [
+            [
+                "cmd_mode"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_mode",
+        "type": "ui-button-group",
+        "z": "tab_commands",
+        "name": "",
+        "group": "g_hand",
+        "order": 1,
+        "width": "5",
+        "height": "1",
+        "label": "Mode",
+        "className": "",
+        "rounded": true,
+        "useThemeColors": true,
+        "passthru": false,
+        "options": [
+            {
+                "label": "Auto",
+                "icon": "",
+                "value": "auto",
+                "valueType": "str",
+                "color": ""
+            },
+            {
+                "label": "Manual",
+                "icon": "",
+                "value": "manual",
+                "valueType": "str",
+                "color": ""
+            },
+            {
+                "label": "Idle",
+                "icon": "",
+                "value": "idle",
+                "valueType": "str",
+                "color": ""
+            }
+        ],
+        "topic": "mode",
+        "topicType": "str",
+        "x": 560,
+        "y": 220,
+        "wires": [
+            [
+                "cmd_mode_out"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_mode_out",
+        "type": "change",
+        "z": "tab_commands",
+        "name": "{value}",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "{\"value\": payload}",
+                "tot": "jsonata"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 760,
+        "y": 220,
+        "wires": [
+            [
+                "cmd_send"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_enable",
+        "type": "change",
+        "z": "tab_commands",
+        "name": "only in manual",
+        "rules": [
+            {
+                "t": "set",
+                "p": "enabled",
+                "pt": "msg",
+                "to": "payload.mode = \"manual\"",
+                "tot": "jsonata"
+            },
+            {
+                "t": "delete",
+                "p": "payload",
+                "pt": "msg"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 360,
+        "y": 280,
+        "wires": [
+            [
+                "cmd_pump",
+                "cmd_fan1",
+                "cmd_led1",
+                "cmd_led2"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_pump",
+        "type": "ui-button",
+        "z": "tab_commands",
+        "group": "g_hand",
+        "name": "",
+        "label": "Run the pump for 5 s",
+        "order": 2,
+        "width": "5",
+        "height": "1",
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "water-pump",
+        "iconPosition": "left",
+        "payload": "{\"state\":\"on\",\"duration_s\":5}",
+        "payloadType": "json",
+        "topic": "pump1",
+        "topicType": "str",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 590,
+        "y": 280,
+        "wires": [
+            [
+                "cmd_send"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_fan1_in",
+        "type": "mqtt in",
+        "z": "tab_commands",
+        "name": "",
+        "topic": "greenhouse/actuators/fan1",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 340,
+        "wires": [
+            [
+                "cmd_fan1_now"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_fan1_now",
+        "type": "change",
+        "z": "tab_commands",
+        "name": "Fan now",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "payload.speed_percent",
+                "tot": "msg"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 370,
+        "y": 340,
+        "wires": [
+            [
+                "cmd_fan1"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_fan1",
+        "type": "ui-slider",
+        "z": "tab_commands",
+        "group": "g_hand",
+        "name": "",
+        "label": "Fan %",
+        "tooltip": "",
+        "order": 3,
+        "width": "5",
+        "height": "1",
+        "passthru": false,
+        "outs": "end",
+        "topic": "fan1",
+        "topicType": "str",
+        "thumbLabel": "true",
+        "showTicks": "false",
+        "min": 0,
+        "max": "100",
+        "step": "5",
+        "className": "",
+        "iconPrepend": "",
+        "iconAppend": "",
+        "color": "",
+        "colorTrack": "",
+        "colorThumb": "",
+        "showTextField": false,
+        "x": 560,
+        "y": 340,
+        "wires": [
+            [
+                "cmd_spe_out"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_led1_in",
+        "type": "mqtt in",
+        "z": "tab_commands",
+        "name": "",
+        "topic": "greenhouse/actuators/led1",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 400,
+        "wires": [
+            [
+                "cmd_led1_now"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_led1_now",
+        "type": "change",
+        "z": "tab_commands",
+        "name": "LED 1 now",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "payload.brightness_percent",
+                "tot": "msg"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 370,
+        "y": 400,
+        "wires": [
+            [
+                "cmd_led1"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_led1",
+        "type": "ui-slider",
+        "z": "tab_commands",
+        "group": "g_hand",
+        "name": "",
+        "label": "LED 1 %",
+        "tooltip": "",
+        "order": 4,
+        "width": "5",
+        "height": "1",
+        "passthru": false,
+        "outs": "end",
+        "topic": "led1",
+        "topicType": "str",
+        "thumbLabel": "true",
+        "showTicks": "false",
+        "min": 0,
+        "max": "100",
+        "step": "5",
+        "className": "",
+        "iconPrepend": "",
+        "iconAppend": "",
+        "color": "",
+        "colorTrack": "",
+        "colorThumb": "",
+        "showTextField": false,
+        "x": 560,
+        "y": 400,
+        "wires": [
+            [
+                "cmd_bri_out"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_led2_in",
+        "type": "mqtt in",
+        "z": "tab_commands",
+        "name": "",
+        "topic": "greenhouse/actuators/led2",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 460,
+        "wires": [
+            [
+                "cmd_led2_now"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_led2_now",
+        "type": "change",
+        "z": "tab_commands",
+        "name": "LED 2 now",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "payload.brightness_percent",
+                "tot": "msg"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 370,
+        "y": 460,
+        "wires": [
+            [
+                "cmd_led2"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_led2",
+        "type": "ui-slider",
+        "z": "tab_commands",
+        "group": "g_hand",
+        "name": "",
+        "label": "LED 2 %",
+        "tooltip": "",
+        "order": 5,
+        "width": "5",
+        "height": "1",
+        "passthru": false,
+        "outs": "end",
+        "topic": "led2",
+        "topicType": "str",
+        "thumbLabel": "true",
+        "showTicks": "false",
+        "min": 0,
+        "max": "100",
+        "step": "5",
+        "className": "",
+        "iconPrepend": "",
+        "iconAppend": "",
+        "color": "",
+        "colorTrack": "",
+        "colorThumb": "",
+        "showTextField": false,
+        "x": 560,
+        "y": 460,
+        "wires": [
+            [
+                "cmd_bri_out"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_spe_out",
+        "type": "change",
+        "z": "tab_commands",
+        "name": "{speed_percent}",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "{\"speed_percent\": payload}",
+                "tot": "jsonata"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 760,
+        "y": 340,
+        "wires": [
+            [
+                "cmd_send"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_bri_out",
+        "type": "change",
+        "z": "tab_commands",
+        "name": "{brightness_percent}",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "{\"brightness_percent\": payload}",
+                "tot": "jsonata"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 760,
+        "y": 430,
+        "wires": [
+            [
+                "cmd_send"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_from_settings",
+        "type": "link in",
+        "z": "tab_commands",
+        "name": "changed settings",
+        "links": [
+            "set_to_commands"
+        ],
+        "x": 795,
+        "y": 500,
+        "wires": [
+            [
+                "cmd_send"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_acks",
+        "type": "mqtt in",
+        "z": "tab_commands",
+        "name": "",
+        "topic": "greenhouse/acks",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 750,
+        "y": 560,
+        "wires": [
+            [
+                "cmd_send"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_send",
+        "type": "function",
+        "z": "tab_commands",
+        "name": "number and wait",
+        "func": "/* Gives every command a number (id) and waits for the answer with the same number.\n *\n *   in:   a command   topic = target, payload = the command without id\n *         an answer   topic = greenhouse/acks\n *   out:  1 = to MQTT, 2 = the last answers, newest first\n */\nconst waiting = context.get(\"waiting\") || {};       // id -> command without an answer yet\nconst answers = context.get(\"answers\") || [];\n\nfunction show(text, answer) {\n    answers.unshift({ time: Date.now(), text, answer });\n    answers.length = Math.min(answers.length, 20);\n    context.set(\"answers\", answers);\n    node.send([null, { payload: answers }]);\n}\n\nif (msg.topic === \"greenhouse/acks\") {\n    const command = waiting[msg.payload.id];\n    if (command) {                                  // otherwise somebody else sent it\n        clearTimeout(command.timer);\n        delete waiting[msg.payload.id];\n        show(command.text, msg.payload.reason || \"accepted\");\n    }\n    return;\n}\n\n/* The STM32 does not run a number twice. Starting at the current time avoids old numbers\n * after a restart. */\nconst id = Math.max(Math.floor(Date.now() / 1000), (context.get(\"id\") || 0) + 1);\ncontext.set(\"id\", id);\n\nconst text = msg.topic + \" \" + Object.values(msg.payload).join(\" \");\nconst timer = setTimeout(() => {\n    delete waiting[id];\n    show(text, \"no reply, it may still run\");\n}, 3000);\nwaiting[id] = { text, timer };\ncontext.set(\"waiting\", waiting);\n\nreturn [{ topic: `greenhouse/commands/${msg.topic}/set`, payload: { id, ...msg.payload } }, null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 960,
+        "y": 300,
+        "wires": [
+            [
+                "cmd_out"
+            ],
+            [
+                "cmd_answers"
+            ]
+        ]
+    },
+    {
+        "id": "cmd_out",
+        "type": "mqtt out",
+        "z": "tab_commands",
+        "name": "to MQTT",
+        "topic": "",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "config_broker",
+        "x": 1160,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "cmd_answers",
+        "type": "ui-template",
+        "z": "tab_commands",
+        "group": "g_answers",
+        "page": "",
+        "ui": "",
+        "name": "Last commands",
+        "order": 1,
+        "width": "4",
+        "height": "5",
+        "head": "",
+        "format": "<template>\n    <div class=\"answers\">\n        <div v-for=\"a in msg.payload\">\n            {{ new Date(a.time).toLocaleTimeString() }} {{ a.text }}: <b>{{ a.answer }}</b>\n        </div>\n    </div>\n</template>\n\n<style>\n    .answers { height: 100%; overflow-y: auto; }\n</style>",
+        "storeOutMessages": true,
+        "passthru": false,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 1170,
+        "y": 320,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "set_note",
+        "type": "comment",
+        "z": "tab_settings",
+        "name": "The STM32 stores the settings and checks them. The form shows what it reports.",
+        "info": "",
+        "x": 290,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "set_config",
+        "type": "mqtt in",
+        "z": "tab_settings",
+        "name": "",
+        "topic": "greenhouse/config/+",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "config_broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 170,
+        "y": 120,
+        "wires": [
+            [
+                "set_logic"
+            ]
+        ]
+    },
+    {
+        "id": "set_opened",
+        "type": "ui-event",
+        "z": "tab_settings",
+        "ui": "config_ui",
+        "name": "page opened",
+        "x": 170,
+        "y": 180,
+        "wires": [
+            [
+                "set_logic"
+            ]
+        ]
+    },
+    {
+        "id": "set_logic",
+        "type": "function",
+        "z": "tab_settings",
+        "name": "only what changed",
+        "func": "/* Knows the STM32's settings and sends only what the form changed.\n *\n *   in:   a setting   topic = greenhouse/config/<name>\n *         the form    topic = save\n *         an event    topic = $pageview: somebody opened the dashboard\n *   out:  1 = commands, 2 = the form's content\n */\nconst known = context.get(\"known\") || {};           // name -> value on the STM32\n\n/* The STM32 counts minutes after midnight, the form uses \"06:30\". */\nconst isTime = (name) => name === \"light_on\" || name === \"light_off\";\nconst toForm = (name, value) => !isTime(name) ? value\n    : new Date(value * 60000).toISOString().slice(11, 16);\nconst fromForm = (name, value) => !isTime(name) ? Number(value)\n    : Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));\n\n/* Changes only these fields, because somebody may be typing in another one. */\nfunction show(names, client) {                      // without a client: on every open page\n    const payload = {};\n    for (const name of names) {\n        payload[name] = toForm(name, known[name]);\n    }\n    node.send([null, { payload, _client: client }]);\n}\n\nif (msg.topic === \"$pageview\") {\n    show(Object.keys(known), msg._client);\n    return;\n}\nif (msg.topic.startsWith(\"greenhouse/config/\")) {\n    const { name, value } = msg.payload;\n    if (known[name] !== value) {\n        known[name] = value;\n        context.set(\"known\", known);\n        show([name]);\n    }\n    return;\n}\nif (msg.topic !== \"save\") {\n    return;\n}\n\nconst changes = [];\nfor (const name in known) {\n    const value = fromForm(name, msg.payload[name]);\n    if (value !== known[name]) {\n        changes.push({ name, value });\n    }\n}\n\n/* These must stay above another setting, such as soil_wet above soil_dry. So that every step\n * is valid: first the ones that rise, then all others, then the ones that fall. */\nconst upper = [\"soil_wet\", \"fan_full_temp\", \"pump_daily_s\"];\nconst turn = (c) => !upper.includes(c.name) ? 1 : c.value > known[c.name] ? 0 : 2;\nchanges.sort((a, b) => turn(a) - turn(b));\n\n/* By then the STM32 has answered, and a rejected value gives way to the real one. */\nsetTimeout(() => show(changes.map((c) => c.name)), 4000);\nreturn [changes.map((payload) => ({ topic: \"config\", payload })), null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 440,
+        "y": 140,
+        "wires": [
+            [
+                "set_to_commands"
+            ],
+            [
+                "set_form"
+            ]
+        ]
+    },
+    {
+        "id": "set_to_commands",
+        "type": "link out",
+        "z": "tab_settings",
+        "name": "to \"Commands\"",
+        "mode": "link",
+        "links": [
+            "cmd_from_settings"
+        ],
+        "x": 615,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "set_form",
+        "type": "ui-form",
+        "z": "tab_settings",
+        "name": "Settings",
+        "group": "g_settings",
+        "label": "",
+        "order": 1,
+        "width": "0",
+        "height": "0",
+        "options": [
+            {
+                "label": "Water when the soil is below (%)",
+                "key": "soil_dry",
+                "type": "number",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "Stop watering at (%)",
+                "key": "soil_wet",
+                "type": "number",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "Pump time per pulse (s)",
+                "key": "pulse_s",
+                "type": "number",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "Pause between pulses (s)",
+                "key": "soak_s",
+                "type": "number",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "Lights on from",
+                "key": "light_on",
+                "type": "time",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "Lights on until",
+                "key": "light_off",
+                "type": "time",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "Wanted light (lux)",
+                "key": "light_target",
+                "type": "number",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "LEDs without light sensor (%)",
+                "key": "light_fallback",
+                "type": "number",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "Fan starts at (°C)",
+                "key": "fan_on_temp",
+                "type": "number",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "Fan at full speed at (°C)",
+                "key": "fan_full_temp",
+                "type": "number",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "Slowest fan speed (%)",
+                "key": "fan_min",
+                "type": "number",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "Fan starts above humidity (%)",
+                "key": "humidity_max",
+                "type": "number",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "Raw value in dry soil",
+                "key": "soil_raw_dry",
+                "type": "number",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "Raw value in wet soil",
+                "key": "soil_raw_wet",
+                "type": "number",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "Most pump time per day (s)",
+                "key": "pump_daily_s",
+                "type": "number",
+                "required": true,
+                "rows": null
+            }
+        ],
+        "formValue": {
+            "soil_dry": "",
+            "soil_wet": "",
+            "pulse_s": "",
+            "soak_s": "",
+            "light_on": "",
+            "light_off": "",
+            "light_target": "",
+            "light_fallback": "",
+            "fan_on_temp": "",
+            "fan_full_temp": "",
+            "fan_min": "",
+            "humidity_max": "",
+            "soil_raw_dry": "",
+            "soil_raw_wet": "",
+            "pump_daily_s": ""
+        },
+        "payload": "",
+        "submit": "Save",
+        "cancel": "",
+        "resetOnSubmit": false,
+        "topic": "save",
+        "topicType": "str",
+        "splitLayout": true,
+        "className": "",
+        "passthru": false,
+        "dropdownOptions": [],
+        "x": 670,
+        "y": 160,
+        "wires": [
+            [
+                "set_logic"
+            ]
+        ]
+    }
+]

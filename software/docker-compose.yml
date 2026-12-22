@@ -1,0 +1,48 @@
+# Broker, dashboard and simulator. Run ./setup.sh first, it creates the passwords.
+#   docker compose up -d --build                 broker and dashboard
+#   docker compose run --rm --build simulator    a greenhouse without hardware
+name: greenhouse
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.23
+    user: mosquitto
+    command: /mosquitto/config/start.sh
+    volumes:
+      - ./mosquitto:/mosquitto/config:ro
+    environment:
+      MQTT_ESP32_PASSWORD: ${MQTT_ESP32_PASSWORD:?run ./setup.sh first}
+      MQTT_NODERED_PASSWORD: ${MQTT_NODERED_PASSWORD:?run ./setup.sh first}
+    ports:
+      - "1883:1883"                 # the ESP32 connects from the network
+    restart: unless-stopped
+
+  node_red:
+    build: node_red
+    command: --settings /project/settings.js
+    volumes:
+      - ./node_red:/project         # flows.json: what you change in the editor ends up here
+      - node_red_data:/data
+    environment:
+      FLOWS: /project/flows.json
+      MQTT_NODERED_PASSWORD: ${MQTT_NODERED_PASSWORD:?run ./setup.sh first}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?run ./setup.sh first}
+    ports:
+      - "127.0.0.1:1880:1880"       # only from this computer
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+
+  simulator:
+    profiles: [simulator]           # does not start with the others
+    build:
+      context: ..
+      dockerfile: software/simulator/Dockerfile
+    environment:
+      MQTT_ESP32_PASSWORD: ${MQTT_ESP32_PASSWORD:?run ./setup.sh first}
+      TZ: ${TIME_ZONE}
+    depends_on:
+      - mosquitto
+
+volumes:
+  node_red_data:

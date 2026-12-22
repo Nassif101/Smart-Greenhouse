@@ -15,3 +15,7 @@ firmware/esp32_ethernet_comm_board/build/
 firmware/esp32_ethernet_comm_board/managed_components/
 firmware/esp32_ethernet_comm_board/sdkconfig
 firmware/esp32_ethernet_comm_board/sdkconfig.old
+
+# Passwords of the broker and the dashboard, and Node-RED's backup files
+software/.env
+software/node_red/.*.backup

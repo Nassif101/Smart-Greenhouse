@@ -48,6 +48,8 @@ idf.py build
 idf.py flash monitor                      # leave the monitor with Ctrl+]
 ```
 
-The settings, including the password, are stored in the file `sdkconfig`, which git ignores.
+In the menu, enter the address of the computer with the broker, the password `MQTT_ESP32_PASSWORD` from [software/.env](../../software/README.md), and your time zone. `tail -n 1 /etc/localtime` prints the time zone in the right form. With the wrong one, the lights switch at the wrong hour.
+
+The settings are stored in the file `sdkconfig`, which git ignores.
 
 The green LED is on while the ESP32 is connected to the broker.

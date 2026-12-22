@@ -1,0 +1,6 @@
+{
+    "config_broker": {
+        "user": "nodered",
+        "password": "${MQTT_NODERED_PASSWORD}"
+    }
+}
