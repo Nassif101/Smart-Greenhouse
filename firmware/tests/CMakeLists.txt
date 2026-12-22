@@ -8,6 +8,7 @@ project(greenhouse_tests C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CONTROLLER "${CMAKE_CURRENT_SOURCE_DIR}/../stm32h7_main_controller")
+set(BRIDGE "${CMAKE_CURRENT_SOURCE_DIR}/../esp32_ethernet_comm_board/main")
 
 enable_testing()
 
@@ -35,3 +36,8 @@ greenhouse_test(test_messages "${CONTROLLER}/App/messages.c" "${CONTROLLER}/App/
                               "${CONTROLLER}/App/watering.c" "${CONTROLLER}/App/lighting.c"
                               "${CONTROLLER}/App/cooling.c" "${CONTROLLER}/App/settings.c")
 greenhouse_test(test_storage)
+greenhouse_test(test_bridge "${BRIDGE}/bridge.c"
+                            "${CONTROLLER}/App/messages.c" "${CONTROLLER}/App/control.c"
+                            "${CONTROLLER}/App/watering.c" "${CONTROLLER}/App/lighting.c"
+                            "${CONTROLLER}/App/cooling.c" "${CONTROLLER}/App/settings.c")
+target_include_directories(test_bridge PRIVATE "${BRIDGE}")
