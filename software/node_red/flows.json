@@ -1418,7 +1418,7 @@
                 "t": "set",
                 "p": "enabled",
                 "pt": "msg",
-                "to": "payload.mode = \"manual\"",
+                "to": "payload.mode = \"manual\" and payload.state != \"SAFE_SHUTDOWN\"",
                 "tot": "jsonata"
             },
             {

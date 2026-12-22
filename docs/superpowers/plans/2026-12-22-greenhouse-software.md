@@ -363,7 +363,7 @@ net(3600); run(20); CHECK(out.led_pct[0] == 0);                                 
 
 /* stop, ids, link */
 CHECK(!cmd(CMD_STOP, 0)); run(20); CHECK_STR(state(), "SAFE_SHUTDOWN"); CHECK(out.fan_pct == 0);
-CHECK_STR(cmd(CMD_MODE, MODE_AUTO), "safe_shutdown"); CHECK(!cmd(CMD_CLEAR_FAULTS, 0)); CHECK_STR(state(), "AUTO_CONTROL");
+CHECK_STR(cmd(CMD_FAN, 50), "safe_shutdown"); CHECK(!cmd(CMD_CLEAR_FAULTS, 0)); CHECK_STR(state(), "AUTO_CONTROL");
 /* same id twice: pump_on(5) id 7, wait 60 s, id 7 again */ CHECK(reason == NULL && pump_ms == 5000);
 /* CMD_STOP with an id already used, and without any id */ CHECK_STR(state(), "SAFE_SHUTDOWN");
 /* any other command without an id */ CHECK_STR(reason, "missing_field");
@@ -382,7 +382,7 @@ run(10100); CHECK(has("comm_timeout")); net(-1); run(20); CHECK(!has("comm_timeo
 
 - [ ] **Step 2: Run the Mac tests.** Expected: build fails, `control.h` not found.
 - [ ] **Step 3: Write `control.c`** in this order, one short function each: timers, faults, automatic outputs, manual outputs, safety limits last. The safety limits are the only place that can turn an output off against the mode's wish, so they can be read in one place.
-  - `SAFE_SHUTDOWN` accepts only stop, clear and pump off.
+  - `SAFE_SHUTDOWN` rejects pump on, light and fan commands. Mode and settings can still be changed, so that clear does not have to start everything again.
   - The last 8 ids are kept with their reasons, so a repeated id gets the same answer.
   - Command values: percentages 0 to 100, ramp 0 to 3600 s.
   - In `MANUAL`, the lights and fan keep their last automatic values until changed.
@@ -427,7 +427,7 @@ bool messages_heartbeat(const report_t *now, send_line_t send);
 /* parsing: every example command in the spec, plus */
 CHECK(!messages_parse("{\"type\":\"command\",\"id\":55,\"target\":\"pump1\",\"state\":\"on\",\"duration_s\":10}", &c));
 CHECK(c.kind == CMD_PUMP && c.has_id && c.id == 55 && c.on && c.value == 10);
-CHECK(!messages_parse("{\"type\":\"network\",\"ethernet\":\"up\",\"mqtt\":\"up\"}", &c)); CHECK(c.mqtt_up && c.local_s == -1);
+CHECK(!messages_parse("{\"type\":\"network\",\"mqtt\":\"up\"}", &c)); CHECK(c.mqtt_up && c.local_s == -1);
 CHECK_STR(messages_parse("{\"type\":\"command\",\"id\":1,\"target\":\"pump1\",\"state\":\"on\"}", &c), "missing_field");
 CHECK_STR(messages_parse("{\"type\":\"command\",\"id\":1,\"target\":\"pump9\"}", &c), "unknown_target"); CHECK(c.id == 1);
 CHECK_STR(messages_parse("{\"type\":\"command\",\"id\":1,", &c), "invalid_json");
@@ -507,7 +507,7 @@ bool watchdog_unexpected_reset(bool backup_ok);   /* watchdog or supply dip; rea
 
 **Interfaces:**
 - Consumes: every driver and `App/` function above
-- Produces: target `greenhouse_main_controller`, and CMake options `LINK_ON_USB` and `PUMP_CURRENT_FITTED` (both default OFF)
+- Produces: target `greenhouse_main_controller`, and CMake option `LINK_ON_USB` (default OFF). `PUMP_CURRENT_FITTED` is set in `board_pins.h` only
 
 - [ ] **Step 1: Write `main.c`.**
   - Start-up: outputs off first, then clock, reset cause, settings, backup, `control_init`, tasks, watchdog. Debug log prints the result, and `pump current check: off` when it is not fitted.
@@ -515,7 +515,7 @@ bool watchdog_unexpected_reset(bool backup_ok);   /* watchdog or supply dip; rea
   - `sensors` task, priority 2, 1 s: SHT41 and VEML7700, and the age of the last good reading.
   - `link` task, priority 2, 20 ms: read characters, parse, queue commands; send acks, changes, sensors every 5 s and heartbeat every 2 s; save settings when they differ from the stored copy and have not changed for 3 s. If the command queue is full, answer `controller_busy`.
   - The stack overflow, malloc, assert and hard fault handlers call `outputs_all_off()` and wait for the watchdog.
-- [ ] **Step 2: Build with defaults, then with `-DLINK_ON_USB=ON -DPUMP_CURRENT_FITTED=ON`** in a second build folder. Expected: both build without warnings, and all lessons still build.
+- [ ] **Step 2: Build with defaults, then with `-DLINK_ON_USB=ON` and `PUMP_CURRENT_FITTED 1`** in a second build folder. Expected: both build without warnings, and all lessons still build.
 - [ ] **Step 3: Run the Mac tests.** Expected: all pass.
 - [ ] **Step 4: Check that `App/` is hardware-free.** Run `grep -rnE '#include.*(stm32|FreeRTOS|task\.h|board_)' firmware/stm32h7_main_controller/App`. Expected: no output.
 - [ ] **Step 5: Write the study page**, following "pump on for 5 s" from serial character to pin, and commit `add full STM32 program`.
@@ -540,7 +540,7 @@ typedef struct { char topic[64]; bool retain; } route_t;
 bool bridge_route(const char *line, route_t *r);              /* line from the STM32; false = ignore it */
 bool bridge_command(const char *topic, const char *payload, size_t len, char *line, size_t size);  /* false = invalid */
 void bridge_reject(const char *payload, size_t len, const char *reason, char *line, size_t size);  /* an ack with the id if readable */
-void bridge_network(char *line, size_t size, bool ethernet, bool mqtt, int32_t local_s);
+void bridge_network(char *line, size_t size, bool mqtt, int32_t local_s);
 ```
 
 - [ ] **Step 1: Write `test_bridge.c`**
@@ -583,7 +583,7 @@ CHECK_STR(b, "{\"type\":\"ack\",\"id\":9,\"status\":\"rejected\",\"reason\":\"co
 - Produces:
 
 ```c
-void    network_start(void);  bool network_up(void);  int32_t network_local_s(void);  /* -1 until the clock is set */
+void    network_start(void);  int32_t network_local_s(void);  /* -1 until the clock is set */
 typedef void (*mqtt_command_cb)(const char *topic, const char *payload, size_t len);
 void    mqtt_start(mqtt_command_cb on_command);  bool mqtt_up(void);  void mqtt_publish(const char *line, const route_t *r);
 void    link_start(void);  const char *link_read_line(void);  void link_write_line(const char *line);  /* NULL = no line within 20 ms */

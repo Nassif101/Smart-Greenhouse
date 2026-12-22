@@ -20,7 +20,6 @@
 #define WAIT_FOR_TIME_S     30U     /* lights stay off, unless the time is known */
 #define MANUAL_MS           (60U * MINUTE_MS)
 #define LINK_MS             10000U
-#define SENSOR_AGE_MS       10000U
 
 #define RUN_MAX_S           10      /* manual pump run */
 #define REST_MS             30000U
@@ -244,8 +243,10 @@ static const char *fan_command(control_t *c, const command_t *cmd)
 
 static const char *run_command(control_t *c, const command_t *cmd)
 {
-    bool pump_off = cmd->kind == CMD_PUMP && !cmd->on;
-    if (c->stopped && cmd->kind != CMD_STOP && cmd->kind != CMD_CLEAR_FAULTS && !pump_off) {
+    /* Mode and settings can still be changed after a stop, so that clear_faults does not
+     * have to start everything again. Until then, apply_limits keeps the outputs off. */
+    bool pump_on = cmd->kind == CMD_PUMP && cmd->on;
+    if (c->stopped && (pump_on || cmd->kind == CMD_LED || cmd->kind == CMD_FAN)) {
         return "safe_shutdown";
     }
 
@@ -270,7 +271,7 @@ static const char *run_command(control_t *c, const command_t *cmd)
     }
     case CMD_STOP:
         c->stopped = true;
-        set_mode(c, MODE_AUTO);         /* the mode after clear_faults */
+        set_mode(c, MODE_AUTO);         /* the mode after clear_faults, unless changed */
         return NULL;
     case CMD_CLEAR_FAULTS:
         c->stopped = false;
@@ -390,8 +391,8 @@ static void update_faults(control_t *c, uint32_t dt_ms)
               c->pump_used_ms >= (uint32_t)c->settings.pump_daily_s * 1000U);
     set_fault(c, FAULT_WATERING_INEFFECTIVE, c->watering.ineffective);
     set_fault(c, FAULT_SOIL_SENSOR, !in->soil_ok);
-    set_fault(c, FAULT_AIR_SENSOR, in->air_age_ms >= SENSOR_AGE_MS);
-    set_fault(c, FAULT_LIGHT_SENSOR, in->lux_age_ms >= SENSOR_AGE_MS);
+    set_fault(c, FAULT_AIR_SENSOR, in->air_age_ms >= SENSOR_LOST_MS);
+    set_fault(c, FAULT_LIGHT_SENSOR, in->lux_age_ms >= SENSOR_LOST_MS);
     set_fault(c, FAULT_COMM_TIMEOUT, c->link_left_ms == 0U);
 
     if (!has(c, FAULT_AIR_SENSOR)) {    /* without a reading, hot stays hot */

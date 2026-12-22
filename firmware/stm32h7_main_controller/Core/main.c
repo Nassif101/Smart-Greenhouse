@@ -43,7 +43,6 @@
 #define SEND_HEARTBEAT_MS   2000U
 #define SAVE_AFTER_MS       3000U
 #define TASK_SILENT_MS      5000U       /* then the watchdog may restart the STM32 */
-#define NO_READING_MS       10000U      /* age that counts as a sensor fault */
 
 typedef struct {
     float air_c, humidity_pct, lux;
@@ -101,13 +100,13 @@ void vApplicationStackOverflowHook(TaskHandle_t task, char *name)
 
 static uint32_t next_age(bool ok, uint32_t age_ms)
 {
-    return ok ? 0U : (age_ms < NO_READING_MS) ? age_ms + SENSORS_PERIOD_MS : NO_READING_MS;
+    return ok ? 0U : (age_ms < SENSOR_LOST_MS) ? age_ms + SENSORS_PERIOD_MS : SENSOR_LOST_MS;
 }
 
 static void sensors_task(void *arg)
 {
     (void)arg;
-    readings_t r = {.air_age_ms = NO_READING_MS, .lux_age_ms = NO_READING_MS};
+    readings_t r = {.air_age_ms = SENSOR_LOST_MS, .lux_age_ms = SENSOR_LOST_MS};
     TickType_t wake = xTaskGetTickCount();
 
     i2c_sensors_init();
@@ -132,7 +131,7 @@ static void send_answer(const command_t *cmd, const char *reason)
 static void read_inputs(inputs_t *in, uint32_t dt_ms)
 {
     static uint32_t soil_wait_ms = 0U;
-    readings_t r = {.air_age_ms = NO_READING_MS, .lux_age_ms = NO_READING_MS};
+    readings_t r = {.air_age_ms = SENSOR_LOST_MS, .lux_age_ms = SENSOR_LOST_MS};
 
     (void)xQueuePeek(readings_queue, &r, 0U);   /* still empty: r stays "no reading" */
     in->air_c = r.air_c;

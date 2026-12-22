@@ -23,20 +23,16 @@
 #define CLOCK_PIN   17      /* the ESP32 makes the 50 MHz for the chip */
 #define POWER_PIN   5       /* high = the chip has power */
 
-static volatile bool have_address;
-
-/* The driver reconnects by itself. We only remember how things are. */
+/* The driver reconnects by itself. This only tells you, in "idf.py monitor". */
 static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
     (void)arg;
     if (base == IP_EVENT && id == IP_EVENT_ETH_GOT_IP) {
         const ip_event_got_ip_t *event = data;
         ESP_LOGI("network", "address " IPSTR, IP2STR(&event->ip_info.ip));
-        have_address = true;
     } else if ((base == IP_EVENT && id == IP_EVENT_ETH_LOST_IP) ||
                (base == ETH_EVENT && id == ETHERNET_EVENT_DISCONNECTED)) {
         ESP_LOGW("network", "no connection");
-        have_address = false;
     }
 }
 
@@ -85,11 +81,6 @@ void network_start(void)
     tzset();
     esp_sntp_config_t time_config = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
     ESP_ERROR_CHECK(esp_netif_sntp_init(&time_config));
-}
-
-bool network_up(void)
-{
-    return have_address;
 }
 
 int32_t network_local_s(void)

@@ -34,12 +34,12 @@
 #define PUMP_CURRENT_PORT     GPIOC
 #define PUMP_CURRENT_PIN      0U    /* ADC1 input 10 */
 #define PUMP_CURRENT_ADC_INPUT 10U
-#define PUMP_AMPS_PER_VOLT    1.0f  /* depends on the sense resistor and amplifier */
+/* Depends on the sense resistor and amplifier. 3.3 V must mean clearly more than the
+ * 3 A limit in control.c. Otherwise too much current is never noticed. */
+#define PUMP_AMPS_PER_VOLT    1.0f
 
 /* 1 once a pump current sensor is fitted. Until then its input is ignored. */
-#ifndef PUMP_CURRENT_FITTED
 #define PUMP_CURRENT_FITTED   0
-#endif
 
 /* ---- Float switch: closed to ground = water present ------------------- */
 #define FLOAT_SWITCH_PORT     GPIOE
@@ -55,7 +55,8 @@
 #define LINK_TX_PIN           5U    /* AF7 */
 #define LINK_RX_PIN           6U    /* AF7 */
 
-/* 1: use the USB console instead, to type commands without an ESP32. */
+/* 1: use the USB console instead, to type commands without an ESP32. The build option
+ * -DLINK_ON_USB=ON does the same. */
 #ifndef LINK_ON_USB
 #define LINK_ON_USB           0
 #endif

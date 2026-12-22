@@ -69,9 +69,9 @@ static void test_commands(void)
     CHECK_STR(parse("{\"type\":\"command\",\"id\":61,\"target\":\"system\",\"action\":\"clear_faults\"}"), NULL);
     CHECK(c.kind == CMD_CLEAR_FAULTS);
 
-    CHECK_STR(parse("{\"type\":\"network\",\"ethernet\":\"up\",\"mqtt\":\"up\",\"local_s\":51234}"), NULL);
+    CHECK_STR(parse("{\"type\":\"network\",\"mqtt\":\"up\",\"local_s\":51234}"), NULL);
     CHECK(c.kind == CMD_NETWORK && c.mqtt_up && c.local_s == 51234);
-    CHECK_STR(parse("{\"type\":\"network\",\"ethernet\":\"up\",\"mqtt\":\"down\"}"), NULL);
+    CHECK_STR(parse("{\"type\":\"network\",\"mqtt\":\"down\"}"), NULL);
     CHECK(c.kind == CMD_NETWORK && !c.mqtt_up && c.local_s == -1);
 
     /* The order and extra spaces do not matter, and unknown keys are ignored. */

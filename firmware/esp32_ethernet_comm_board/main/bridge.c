@@ -91,12 +91,11 @@ void bridge_reject(const char *payload, size_t len, const char *reason, char *li
     snprintf(line, size, "{\"type\":\"ack\",%s\"status\":\"rejected\",\"reason\":\"%s\"}", id_text, reason);
 }
 
-void bridge_network(char *line, size_t size, bool ethernet, bool mqtt, int32_t local_s)
+void bridge_network(char *line, size_t size, bool mqtt, int32_t local_s)
 {
     char time_text[24] = "";
     if (local_s >= 0) {
         snprintf(time_text, sizeof time_text, ",\"local_s\":%ld", (long)local_s);
     }
-    snprintf(line, size, "{\"type\":\"network\",\"ethernet\":\"%s\",\"mqtt\":\"%s\"%s}",
-             ethernet ? "up" : "down", mqtt ? "up" : "down", time_text);
+    snprintf(line, size, "{\"type\":\"network\",\"mqtt\":\"%s\"%s}", mqtt ? "up" : "down", time_text);
 }

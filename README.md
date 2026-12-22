@@ -278,6 +278,7 @@ The driver board should include:
 * Flyback protection for inductive loads
 * Gate resistors
 * A pull-down resistor (about 10 kΩ) on the input of each gate driver. It keeps the loads off while the STM32H7 starts or is being programmed
+* A pull-down resistor (10 to 100 kΩ) on each MOSFET gate, in addition
 * Current sensing
 * Thermal sensing near LED drivers (not read by the version 1 software)
 * Fuse or eFuse protection
@@ -382,7 +383,7 @@ Each message is one JSON object followed by a newline.
 {"type":"command","target":"pump1","id":55,"state":"on","duration_s":10}
 {"type":"command","target":"led1","id":56,"brightness_percent":60,"ramp_time_s":5}
 {"type":"command","target":"mode","id":57,"value":"auto"}
-{"type":"network","ethernet":"up","mqtt":"up","local_s":51234}
+{"type":"network","mqtt":"up","local_s":51234}
 ```
 
 `local_s` is the time of day in seconds since midnight.
@@ -634,7 +635,7 @@ The user chooses the mode: automatic, manual or idle. The STM32H7 reports one of
 | MANUAL_CONTROL | Commands from the dashboard. Returns to automatic after 60 minutes without one   |
 | IDLE           | All outputs off                                                                  |
 | FAULT          | A fault stops the part it affects. The rest continues in the current mode        |
-| SAFE_SHUTDOWN  | All outputs off, after the stop button or three unexpected resets in a short time |
+| SAFE_SHUTDOWN  | All outputs off, after the stop button or three unexpected resets in a short time. Ends with *Clear faults* or a full power cut |
 
 ---
 

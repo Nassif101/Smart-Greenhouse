@@ -17,7 +17,6 @@ State: runs in the emulator, not yet tested on hardware.
 | Option | Effect |
 |---|---|
 | `-DLINK_ON_USB=ON` | The JSON lines use the USB console instead of the pins for the ESP32 |
-| `-DPUMP_CURRENT_FITTED=ON` | The pump current is measured and checked |
 
 ## Try it on the board, without an ESP32
 

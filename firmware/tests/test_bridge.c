@@ -175,18 +175,18 @@ static void test_reject(void)
 static void test_network(void)
 {
     command_t c;
-    bridge_network(line, sizeof line, true, true, 51234);
-    CHECK_STR(line, "{\"type\":\"network\",\"ethernet\":\"up\",\"mqtt\":\"up\",\"local_s\":51234}");
+    bridge_network(line, sizeof line, true, 51234);
+    CHECK_STR(line, "{\"type\":\"network\",\"mqtt\":\"up\",\"local_s\":51234}");
     CHECK_STR(messages_parse(line, &c), NULL);
     CHECK(c.kind == CMD_NETWORK && c.mqtt_up && c.local_s == 51234);
 
-    bridge_network(line, sizeof line, true, false, -1);     /* the time is not known yet */
-    CHECK_STR(line, "{\"type\":\"network\",\"ethernet\":\"up\",\"mqtt\":\"down\"}");
+    bridge_network(line, sizeof line, false, -1);     /* the time is not known yet */
+    CHECK_STR(line, "{\"type\":\"network\",\"mqtt\":\"down\"}");
     CHECK_STR(messages_parse(line, &c), NULL);
     CHECK(c.kind == CMD_NETWORK && !c.mqtt_up && c.local_s == -1);
 
-    bridge_network(line, sizeof line, false, false, 0);     /* midnight is a known time */
-    CHECK_STR(line, "{\"type\":\"network\",\"ethernet\":\"down\",\"mqtt\":\"down\",\"local_s\":0}");
+    bridge_network(line, sizeof line, false, 0);     /* midnight is a known time */
+    CHECK_STR(line, "{\"type\":\"network\",\"mqtt\":\"down\",\"local_s\":0}");
 }
 
 int main(void)

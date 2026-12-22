@@ -69,7 +69,7 @@ void app_main(void)
     network_start();
     mqtt_start(on_command);
 
-    bool ethernet = false, mqtt = false;        /* what the STM32 was told last */
+    bool mqtt = false;                          /* what the STM32 was told last */
     int64_t last_line_ms = -CONTROLLER_SILENT_MS;
     int64_t last_network_ms = -NETWORK_PERIOD_MS;
 
@@ -82,17 +82,14 @@ void app_main(void)
         bool was_online = controller_online;
         controller_online = now_ms() - last_line_ms < CONTROLLER_SILENT_MS;
 
-        bool ethernet_now = network_up();
         bool mqtt_now = mqtt_up();
         if (controller_online != was_online || (mqtt_now && !mqtt)) {
             publish_status();
         }
-        if (ethernet_now != ethernet || mqtt_now != mqtt ||
-            now_ms() - last_network_ms >= NETWORK_PERIOD_MS) {
+        if (mqtt_now != mqtt || now_ms() - last_network_ms >= NETWORK_PERIOD_MS) {
             char network[LINE_SIZE];
-            bridge_network(network, sizeof network, ethernet_now, mqtt_now, network_local_s());
+            bridge_network(network, sizeof network, mqtt_now, network_local_s());
             link_write_line(network);
-            ethernet = ethernet_now;
             mqtt = mqtt_now;
             last_network_ms = now_ms();
         }

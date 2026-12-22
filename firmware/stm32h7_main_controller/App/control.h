@@ -16,10 +16,12 @@
 #include "settings.h"
 #include "watering.h"
 
+#define SENSOR_LOST_MS  10000U  /* an I2C sensor counts as failed after this time */
+
 typedef struct {
     float air_c, humidity_pct, lux, soil_pct, pump_amps;
     uint16_t soil_raw;
-    uint32_t air_age_ms, lux_age_ms;    /* since the last good reading; 10000 or more before the first */
+    uint32_t air_age_ms, lux_age_ms;    /* since the last good reading; SENSOR_LOST_MS before the first */
     bool soil_ok, water_present;
 } inputs_t;
 

@@ -539,10 +539,14 @@ static void test_stop(void)
     in.air_c = 22;
     run(20);
 
-    CHECK_STR(cmd(CMD_MODE, MODE_AUTO), "safe_shutdown");
-    CHECK_STR(pump_on(5), "safe_shutdown");
-    CHECK_STR(config("soil_dry", 40), "safe_shutdown");
+    CHECK_STR(cmd(CMD_MODE, MODE_MANUAL), NULL);
+    CHECK_STR(pump_on(5), "safe_shutdown");     /* not even in MANUAL */
+    CHECK_STR(led(0, 50, 0), "safe_shutdown");
+    CHECK_STR(cmd(CMD_FAN, 50), "safe_shutdown");
     CHECK_STR(pump_off(), NULL);
+    run(5000);
+    CHECK(out.fan_pct == 0 && out.led_pct[0] == 0 && !out.pump);
+    CHECK_STR(cmd(CMD_MODE, MODE_AUTO), NULL);
     CHECK_STR(cmd(CMD_CLEAR_FAULTS, 0), NULL);
     CHECK_STR(state(), "AUTO_CONTROL");
 
@@ -555,6 +559,18 @@ static void test_stop(void)
     CHECK_STR(cmd(CMD_CLEAR_FAULTS, 0), NULL);
     run(5000);
     CHECK(pump_ms == 2000);
+
+    /* The same, but the owner first chooses what happens after the stop. */
+    start();
+    in.soil_pct = 30;
+    CHECK_STR(cmd(CMD_STOP, 0), NULL);
+    CHECK_STR(config("pump_daily_s", 10), NULL);
+    CHECK_STR(cmd(CMD_MODE, MODE_IDLE), NULL);
+    CHECK_STR(state(), "SAFE_SHUTDOWN");
+    CHECK_STR(cmd(CMD_CLEAR_FAULTS, 0), NULL);
+    run(5 * MINUTE);
+    CHECK_STR(state(), "IDLE");
+    CHECK(pump_ms == 0);
 }
 
 static void test_ids(void)

@@ -25,6 +25,10 @@ Open <http://localhost:1880/dashboard>. The user is `greenhouse`, and `DASHBOARD
 
 `docker compose down` stops both. Otherwise they start again together with Docker.
 
+## After STOP
+
+*STOP* switches everything off until you press *Clear faults*. Then automatic mode starts again, and the pump may run at once. If you do not want that, choose *Idle* or change the settings first.
+
 ## Try it without hardware
 
 ```bash

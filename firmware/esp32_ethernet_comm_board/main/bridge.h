@@ -30,7 +30,8 @@ bool bridge_command(const char *topic, const char *payload, size_t len, char *li
 /* The answer to a command that does not reach the STM32, in the form the STM32 uses. */
 void bridge_reject(const char *payload, size_t len, const char *reason, char *line, size_t size);
 
-/* Tells the STM32 about the network. local_s: seconds since midnight, -1 = not known. */
-void bridge_network(char *line, size_t size, bool ethernet, bool mqtt, int32_t local_s);
+/* Tells the STM32 whether MQTT works, and the time.
+ * local_s: seconds since midnight, -1 = not known. */
+void bridge_network(char *line, size_t size, bool mqtt, int32_t local_s);
 
 #endif /* BRIDGE_H */

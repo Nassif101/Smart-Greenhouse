@@ -135,7 +135,7 @@ Mode rules:
 - Pump, light and fan commands are accepted only in `MANUAL`.
 - Entering `MANUAL` turns the pump off and leaves the lights and fan as they were.
 - `MANUAL` returns to `AUTO` after 60 minutes without a command, so plants are not forgotten.
-- `SAFE_SHUTDOWN` turns everything off. It is triggered by the dashboard's stop button, or by three unexpected resets (watchdog or supply dip) within 10 minutes plus two times `soak_s`, which is 30 minutes with the default settings. That catches a pump that pulls the supply down at every pulse, because pulses are `soak_s` apart. It ends with `clear_faults` or a full power cut, and then returns to `AUTO`.
+- `SAFE_SHUTDOWN` turns everything off. It is triggered by the dashboard's stop button, or by three unexpected resets (watchdog or supply dip) within 10 minutes plus two times `soak_s`, which is 30 minutes with the default settings. That catches a pump that pulls the supply down at every pulse, because pulses are `soak_s` apart. It ends with `clear_faults` or a full power cut, and then returns to `AUTO`. Pump, light and fan commands are rejected meanwhile, but mode and settings can be changed. So the owner can choose `IDLE` or a lower limit before `clear_faults` starts everything again.
 
 ### What survives a restart
 
@@ -240,7 +240,7 @@ Sensor names are `air_temperature`, `air_humidity`, `soil_moisture/zone1`, `ligh
 | Message | Content |
 |---|---|
 | `command` | From `commands/<target>/set`; the ESP32 adds `type` and `target` |
-| `network` | Ethernet and MQTT status, plus `local_s` (seconds since local midnight) once known. Sent every 5 s and on change |
+| `network` | MQTT status, plus `local_s` (seconds since local midnight) once known. Sent every 5 s and on change |
 
 ```json
 {"type":"command","id":55,"target":"pump1","state":"on","duration_s":10}
@@ -249,7 +249,7 @@ Sensor names are `air_temperature`, `air_humidity`, `soil_moisture/zone1`, `ligh
 {"type":"command","id":58,"target":"mode","value":"manual"}
 {"type":"command","id":59,"target":"config","name":"soil_dry","value":35}
 {"type":"command","id":60,"target":"system","action":"stop"}
-{"type":"network","ethernet":"up","mqtt":"up","local_s":51234}
+{"type":"network","mqtt":"up","local_s":51234}
 ```
 
 `system` actions are `stop` and `clear_faults`. Every command needs an `id`, a whole number that fits in 32 bits. The STM32 remembers the last 8 ids. A repeated `id` is acknowledged again but not run again, because MQTT can deliver a message twice. The dashboard starts its ids from the current Unix time, so they do not repeat after a restart. `stop` always runs, even with a repeated or missing `id`.
@@ -335,7 +335,7 @@ Each step ends with a working result and a short study page.
 ## Hardware this design depends on
 
 - **Float switch:** not on the parts list. Without it the pump never runs.
-- **Pump current sensor:** not selected yet. Until it is fitted, a build option turns the overcurrent check off and the start-up message says so. The fuse is then the only overcurrent protection.
+- **Pump current sensor:** not selected yet. Until it is fitted, `PUMP_CURRENT_FITTED` in `board_pins.h` stays 0, which turns the overcurrent check off, and the start-up message says so. The fuse is then the only overcurrent protection.
 - **Soil sensor pull-down:** a resistor of about 100 kΩ from the soil input to ground. Without it, an unplugged sensor can look like dry soil and start watering.
 - **Outputs off at reset:** the STM32 does not drive its pins while it is starting or being programmed, so the driver board must hold the loads off. Put a pull-down resistor (about 10 kΩ) on the input of each gate driver. One on the MOSFET gate alone is not enough, because the gate driver is stronger.
 - **Debugging:** outputs keep their last state while the program is paused at a breakpoint, so unplug the pump first.

@@ -132,7 +132,7 @@ static void tell_time(void)
 {
     char line[LINE_SIZE];
     command_t cmd = {0};
-    bridge_network(line, sizeof line, true, true, local_s());
+    bridge_network(line, sizeof line, true, local_s());
     if (messages_parse(line, &cmd) == NULL) {
         (void)control_command(&control, &cmd);
     }
